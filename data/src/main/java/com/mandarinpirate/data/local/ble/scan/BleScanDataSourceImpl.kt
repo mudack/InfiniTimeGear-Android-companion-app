@@ -1,4 +1,4 @@
-package com.mandarinpirate.data.local.data_store
+package com.mandarinpirate.data.local.ble.scan
 
 import com.mandarinpirate.domain.BleScanController
 import com.mandarinpirate.domain.ScanStatus

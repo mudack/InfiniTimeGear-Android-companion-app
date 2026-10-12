@@ -6,9 +6,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
-import com.mandarinpirate.data.local.ble.controllers.connection.SingleDeviceBleConnectionController
-import com.mandarinpirate.data.local.ble.controllers.scan.SafeBleScanControllerImpl
-import com.mandarinpirate.data.local.data_store.BleScanDataSourceImpl
+import com.mandarinpirate.data.local.ble.connection.SingleDeviceBleConnectionController
+import com.mandarinpirate.data.local.ble.scan.BleScanDataSourceImpl
+import com.mandarinpirate.data.local.ble.scan.SafeBleScanControllerImpl
 import com.mandarinpirate.data.local.data_store.PreferencesStoreRepoImpl
 import com.mandarinpirate.data.local.string_provider.StringProvider
 import com.mandarinpirate.data.local.string_provider.StringProviderImpl

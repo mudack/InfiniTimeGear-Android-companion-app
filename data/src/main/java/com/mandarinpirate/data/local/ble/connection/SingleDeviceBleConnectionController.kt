@@ -1,9 +1,10 @@
-package com.mandarinpirate.data.local.ble.controllers.connection
+package com.mandarinpirate.data.local.ble.connection
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
+import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothProfile
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -11,10 +12,12 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.mandarinpirate.data.local.ble.gatt.GattClient
 import com.mandarinpirate.data.utilConnectGatt
 import com.mandarinpirate.domain.models.BleConnectionState
 import com.mandarinpirate.domain.models.BluetoothDevice
 import com.mandarinpirate.domain.repos.BleConnectionController
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,13 +28,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import okio.IOException
 import kotlin.coroutines.cancellation.CancellationException
 
 @SuppressLint("MissingPermission")
 class SingleDeviceBleConnectionController(
     private val bluetoothAdapter: BluetoothAdapter,
     private val context: Context
-) : BleConnectionController {
+) : BleConnectionController, GattClient {
 
     /** Hints for my self
      * do not lock the coroutine with a long operation
@@ -48,8 +52,7 @@ class SingleDeviceBleConnectionController(
     private var activeDevice: BluetoothDevice? = null
     private var currentGatt: BluetoothGatt? = null
     private var reconnectEnabled = false
-
-    private val events = Channel<BleEvents>(Channel.UNLIMITED)
+    private val events = Channel<BleEvents>(Channel.Factory.UNLIMITED)
 
     init {
         connectionScope.launch {
@@ -66,6 +69,28 @@ class SingleDeviceBleConnectionController(
     }
 
     private val bluetoothGattCallback = object : BluetoothGattCallback() {
+        override fun onCharacteristicWrite(
+            gatt: BluetoothGatt?,
+            characteristic: BluetoothGattCharacteristic?,
+            status: Int
+        ) {
+            pendingWriteCharacteristicStatus?.complete(status)
+            pendingWriteCharacteristicStatus = null
+        }
+        override fun onCharacteristicRead(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            value: ByteArray,
+            status: Int
+        ) {
+            if (status == BluetoothGatt.GATT_SUCCESS) {
+                pendingReadCharacteristic?.complete(value)
+            } else {
+                pendingReadCharacteristic?.completeExceptionally(IOException("GATT read failed: $status"))
+            }
+            pendingReadCharacteristic = null
+        }
+
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
             // TODO: Handle failed event delivery if the channel is closed or trySend() fails.
             when (newState) {
@@ -260,6 +285,36 @@ class SingleDeviceBleConnectionController(
         if (shouldReconnect) {
             _connectionState.value = BleConnectionState.Reconnecting
             connectToActiveDevice()
+        }
+    }
+
+    //it's would be better if i moved the code below to another class!!!
+    //But it can be complicated to keep same instance of BluetoothGatt object
+    //so for now i prefer to do it in the one class
+
+    private val operationMutex = Mutex()
+
+    private var pendingReadCharacteristic: CompletableDeferred<ByteArray>? = null
+    private var pendingWriteCharacteristicStatus: CompletableDeferred<Int>? = null
+
+    override suspend fun readCharacteristic(
+        characteristic: BluetoothGattCharacteristic
+    ): ByteArray = operationMutex.withLock{
+        pendingReadCharacteristic = CompletableDeferred<ByteArray>()
+
+        val isInitiatedSuccessful = currentGatt!!.readCharacteristic(characteristic) //todo remove !! operator
+        if (!isInitiatedSuccessful) throw IllegalStateException("readCharacteristic init failed")
+        return pendingReadCharacteristic!!.await() //todo remove !! operator
+    }
+
+    override suspend fun writeCharacteristic(characteristic: BluetoothGattCharacteristic) {
+        operationMutex.withLock {
+            pendingWriteCharacteristicStatus = CompletableDeferred<Int>()
+//        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) { //todo research about how to use not deprecated func to writeCharacteristics
+//            currentGatt!!.writeCharacteristic(characteristic, value, valueType)
+//        }
+            currentGatt!!.writeCharacteristic(characteristic) //todo remove !! operator
+            pendingWriteCharacteristicStatus?.await()
         }
     }
 

@@ -1,4 +1,4 @@
-package com.mandarinpirate.data.local.ble.controllers.connection
+package com.mandarinpirate.data.local.ble.connection
 
 import android.bluetooth.BluetoothGatt
 
