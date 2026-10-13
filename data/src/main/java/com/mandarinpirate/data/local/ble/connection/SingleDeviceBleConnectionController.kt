@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okio.IOException
+import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 
 @SuppressLint("MissingPermission")
@@ -69,6 +70,30 @@ class SingleDeviceBleConnectionController(
     }
 
     private val bluetoothGattCallback = object : BluetoothGattCallback() {
+        override fun onServicesDiscovered(gatt: BluetoothGatt?, status: Int) {
+            Log.d(TAG, "Discovery status: $status")
+            Log.d(TAG, "Device: ${gatt?.device?.name}")
+
+            if (status != BluetoothGatt.GATT_SUCCESS || gatt == null) {
+                Log.e(TAG, "Service discovery failed")
+                return
+            }
+
+            gatt.services.forEach { service ->
+                Log.d(TAG, "Service: ${service.uuid}")
+
+                service.characteristics.forEach { characteristic ->
+                    Log.d(TAG, "  Characteristic: ${characteristic.uuid}")
+                }
+            }
+
+            val batteryService = gatt.getService(UUID.fromString("0000180f-0000-1000-8000-00805f9b34fb"))
+
+            if (batteryService == null) {
+                Log.e(TAG, "Battery service NOT FOUND")
+                return
+            }
+        }
         override fun onCharacteristicWrite(
             gatt: BluetoothGatt?,
             characteristic: BluetoothGattCharacteristic?,
@@ -77,18 +102,17 @@ class SingleDeviceBleConnectionController(
             pendingWriteCharacteristicStatus?.complete(status)
             pendingWriteCharacteristicStatus = null
         }
-        override fun onCharacteristicRead(
-            gatt: BluetoothGatt,
-            characteristic: BluetoothGattCharacteristic,
-            value: ByteArray,
-            status: Int
-        ) {
-            if (status == BluetoothGatt.GATT_SUCCESS) {
-                pendingReadCharacteristic?.complete(value)
+        override fun onCharacteristicRead(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray, status: Int) {
+           handleReadCharacteristic(characteristic, value, status, false)
+        }
+        @Deprecated("Deprecated in Java")
+        override fun onCharacteristicRead(gatt: BluetoothGatt?, characteristic: BluetoothGattCharacteristic?, status: Int) {
+            val value = if (status == BluetoothGatt.GATT_SUCCESS) {
+                characteristic?.value?.copyOf()
             } else {
-                pendingReadCharacteristic?.completeExceptionally(IOException("GATT read failed: $status"))
+                null
             }
-            pendingReadCharacteristic = null
+            handleReadCharacteristic(characteristic, value, status, true)
         }
 
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
@@ -101,6 +125,20 @@ class SingleDeviceBleConnectionController(
                     events.trySend(BleEvents.Disconnected(gatt, status))
             }
         }
+    }
+    private fun handleReadCharacteristic(
+        characteristic: BluetoothGattCharacteristic?,
+        value: ByteArray?,
+        status: Int,
+        isDeprecatedCallback: Boolean
+    ) {
+        Log.i(TAG, "uuid ${characteristic?.uuid}\tvalue ${value?.toString(Charsets.UTF_8)}\tisDeprecated $isDeprecatedCallback")
+        if (status == BluetoothGatt.GATT_SUCCESS && value != null) {
+            pendingReadCharacteristic?.complete(value)
+        } else {
+            pendingReadCharacteristic?.completeExceptionally(IOException("GATT read failed: $status"))
+        }
+        pendingReadCharacteristic = null
     }
 
 
@@ -193,7 +231,7 @@ class SingleDeviceBleConnectionController(
             if (activeDevice?.macAddress != remoteDevice.address) {
                 gatt?.close()
                 val msg =
-                    "addresses of remote device and active device are not the same, race condition"
+                    "addresses of remote device and active device are not the same, race condition?"
                 Log.e(TAG, msg)
                 return
             }
@@ -230,7 +268,9 @@ class SingleDeviceBleConnectionController(
             gatt.close()
             return
         }
-
+        val isDiscoverInitSuccessful = gatt.discoverServices()
+        if(isDiscoverInitSuccessful) Log.i(TAG, "discoverServices Gatt service discovering has started")
+        else Log.i(TAG, "discoverServices Failed initialization ")
         _connectionState.value = BleConnectionState.Connected
     }
 
@@ -298,16 +338,18 @@ class SingleDeviceBleConnectionController(
     private var pendingWriteCharacteristicStatus: CompletableDeferred<Int>? = null
 
     override suspend fun readCharacteristic(
-        characteristic: BluetoothGattCharacteristic
+        serviceUUID: UUID,
+        characteristicUUID: UUID
     ): ByteArray = operationMutex.withLock{
         pendingReadCharacteristic = CompletableDeferred<ByteArray>()
-
+        val service = currentGatt!!.getService(serviceUUID)//todo remove !! operator
+        val characteristic = service.getCharacteristic(characteristicUUID) //todo remove !! operator
         val isInitiatedSuccessful = currentGatt!!.readCharacteristic(characteristic) //todo remove !! operator
         if (!isInitiatedSuccessful) throw IllegalStateException("readCharacteristic init failed")
         return pendingReadCharacteristic!!.await() //todo remove !! operator
     }
 
-    override suspend fun writeCharacteristic(characteristic: BluetoothGattCharacteristic) {
+    override suspend fun writeCharacteristic(characteristic: BluetoothGattCharacteristic) {//todo not finished yet
         operationMutex.withLock {
             pendingWriteCharacteristicStatus = CompletableDeferred<Int>()
 //        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) { //todo research about how to use not deprecated func to writeCharacteristics

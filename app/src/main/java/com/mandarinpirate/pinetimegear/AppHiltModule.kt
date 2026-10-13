@@ -6,7 +6,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
-import com.mandarinpirate.data.local.ble.connection.SingleDeviceBleConnectionController
+import com.mandarinpirate.data.local.ble.gatt.GattBatteryClient
+import com.mandarinpirate.data.local.ble.gatt.GattClient
 import com.mandarinpirate.data.local.ble.scan.BleScanDataSourceImpl
 import com.mandarinpirate.data.local.ble.scan.SafeBleScanControllerImpl
 import com.mandarinpirate.data.local.data_store.PreferencesStoreRepoImpl
@@ -30,12 +31,22 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object AppHiltModule {
 
+
+    @Provides
+    fun provideBleConnectionController(
+        controllerHolder: BleControllerHolder
+    ): BleConnectionController = controllerHolder.instance
+
+    @Provides
+    fun provideGattClient(controllerHolder: BleControllerHolder): GattClient =
+        controllerHolder.instance
+
     @Provides
     @Singleton
-    fun provideBleRepo(
-        @ApplicationContext context: Context,
-        bluetoothManager: BluetoothManager
-    ): BleConnectionController = SingleDeviceBleConnectionController(bluetoothManager.adapter, context)
+    fun provideGattBatteryClient(
+        gattClient: GattClient
+    ): GattBatteryClient = GattBatteryClient(gattClient)
+
 
     @Provides
     @Singleton

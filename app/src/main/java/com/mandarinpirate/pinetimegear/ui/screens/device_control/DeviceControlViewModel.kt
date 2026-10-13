@@ -2,6 +2,7 @@ package com.mandarinpirate.pinetimegear.ui.screens.device_control
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mandarinpirate.data.local.ble.gatt.GattBatteryClient
 import com.mandarinpirate.domain.BleServiceManager
 import com.mandarinpirate.domain.models.BluetoothDevice
 import com.mandarinpirate.domain.repos.BleConnectionController
@@ -21,7 +22,8 @@ import kotlinx.coroutines.launch
 class DeviceControlViewModel @Inject constructor(
     private val preferencesStoreRepo: PreferencesStoreRepo,
     private val bleRepo: BleConnectionController,
-    private val bleServiceManager: BleServiceManager
+    private val bleServiceManager: BleServiceManager,
+    private val gattBatteryClient: GattBatteryClient
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(DeviceControlState())
 
@@ -53,6 +55,12 @@ class DeviceControlViewModel @Inject constructor(
 
             DeviceControlEvent.TryToDisconnect -> {
                 bleServiceManager.stopService()
+            }
+
+            DeviceControlEvent.ReadBattery -> {
+                viewModelScope.launch(Dispatchers.IO) {
+                    _uiState.update { it.copy(batteryPercent = gattBatteryClient.getPercentage()) }
+                }
             }
         }
     }

@@ -90,5 +90,11 @@
     <string name="scan_screen_scan_new_devices">Scan new devices</string>
     <string name="scan_screen_paired_devices">Paired devices</string>
     <string name="error_something_went_wrong">Something went wrong…</string>
+    <string name="connect">Connect</string>
+    <string name="enable_bluetooth">Enable bluetooth</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="connecting">Connecting</string>
+    <string name="reconnecting">Reconnecting</string>
+    <string name="status">Status</string>
 
 </resources>

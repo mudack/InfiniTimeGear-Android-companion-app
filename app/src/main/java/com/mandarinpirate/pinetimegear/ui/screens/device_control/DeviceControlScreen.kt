@@ -6,7 +6,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
@@ -22,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mandarinpirate.pinetimegear.R
@@ -38,6 +43,21 @@ fun DeviceControlScreen(onWorkingHours: () -> Unit, onChooseAnotherDevice: () ->
     PineTimeGearCompanionAppTheme {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
+            topBar = {
+                Column {
+                    Text(stringResource(R.string.status), fontSize = 6.sp)
+                    Row { when (uiState.connection) {
+                        ConnectionState.CONNECTED -> ConnectedContent()
+                        ConnectionState.DISCONNECTED -> DisconnectedContent()
+                        ConnectionState.CONNECTING -> ConnectingContent()
+                        ConnectionState.WAITING_FOR_BLUETOOTH -> WaitingForBluetoothContent()
+                        ConnectionState.RECONNECTING -> ReconnectingContent()
+                        ConnectionState.ERROR -> ErrorContent(stringResource(R.string.error_something_went_wrong))
+                    }
+                        Text("Battery: ${uiState.batteryPercent}")//todo remove hardcode
+                    }
+                }
+            }
         ) { innerPadding ->
             DeviceControlContent(
                 Modifier.padding(innerPadding),
@@ -60,7 +80,7 @@ fun DeviceControlContent(
 ) {
     // TODO: Move temporary UI strings to string resources.
     Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Device")
+        Text("Device")//todo hardcode
         Text("name: " + uiState.device.name)
         Text("mac addr: " + uiState.device.macAddress)
         Button(onClick = {
@@ -70,16 +90,20 @@ fun DeviceControlContent(
                 else -> sendEvent(DeviceControlEvent.TryToDisconnect)
             }
         }) {
-            when (uiState.connection) {
-                ConnectionState.CONNECTED -> ConnectedContent()
-                ConnectionState.DISCONNECTED -> DisconnectedContent()
-                ConnectionState.CONNECTING -> ConnectingContent()
-                ConnectionState.WAITING_FOR_BLUETOOTH -> WaitingForBluetoothContent()
-                ConnectionState.RECONNECTING -> ReconnectingContent()
-                ConnectionState.ERROR -> ErrorContent(stringResource(R.string.error_something_went_wrong))
+            val text = when (uiState.connection) {
+                ConnectionState.DISCONNECTED -> stringResource(R.string.connect)
+                ConnectionState.WAITING_FOR_BLUETOOTH -> stringResource(R.string.enable_bluetooth)
+                else -> stringResource(R.string.disconnect)
             }
+            Text(text)
         }
-        Text(uiState.gattLog)
+        Button(onClick = {
+            sendEvent(DeviceControlEvent.ReadBattery)
+        }) {
+            Text("Get battery")//todo hardcode
+        }
+
+        Spacer(Modifier.height(20.dp))
     }
 }
 
@@ -99,28 +123,36 @@ fun DisconnectedContent() {
 
 @Composable
 fun ConnectingContent() {
-    val fabIconDimension = dimensionResource(R.dimen.fab_icon_size)
-    Box(
-        Modifier.size(fabIconDimension),
-        contentAlignment = Alignment.Center
-    ) {
-        CircularProgressIndicator(
-            Modifier.size(fabIconDimension),
-            color = Color.Blue
-        )
-        Icon(
-            painterResource(android.R.drawable.ic_media_pause),
-            contentDescription = stringResource(R.string.fab_icon_pause_description)
-        )
-    }
+   WaitingComposable(stringResource(R.string.connecting))
 }
 
 @Composable
 fun ReconnectingContent() {
-    Text("Reconnecting...")
+    WaitingComposable(stringResource(R.string.reconnecting))
 }
 
 @Composable
 fun WaitingForBluetoothContent() {
     Text(stringResource(R.string.device_control_enable_bluetooth))
+}
+
+@Composable
+fun WaitingComposable(message: String?){
+    val fabIconDimension = dimensionResource(R.dimen.fab_icon_size)
+    Row {
+        if (message!=null)Text(message)
+        Box(
+            Modifier.size(fabIconDimension),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(
+                Modifier.size(fabIconDimension),
+                color = Color.Blue
+            )
+            Icon(
+                painterResource(android.R.drawable.ic_media_pause),
+                contentDescription = null
+            )
+        }
+    }
 }
