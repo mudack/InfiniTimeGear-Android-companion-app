@@ -34,11 +34,11 @@ object AppHiltModule {
 
     @Provides
     fun provideBleConnectionController(
-        controllerHolder: BleControllerHolder
+        controllerHolder: BleConnectionControllerHolder
     ): BleConnectionController = controllerHolder.instance
 
     @Provides
-    fun provideGattClient(controllerHolder: BleControllerHolder): GattClient =
+    fun provideGattClient(controllerHolder: BleConnectionControllerHolder): GattClient =
         controllerHolder.instance
 
     @Provides

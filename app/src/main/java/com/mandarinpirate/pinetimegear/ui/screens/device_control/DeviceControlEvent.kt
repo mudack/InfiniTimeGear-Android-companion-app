@@ -4,5 +4,4 @@ interface DeviceControlEvent {
     object TryToConnect : DeviceControlEvent
     object TryToDisconnect : DeviceControlEvent
 
-    object ReadBattery: DeviceControlEvent
 }

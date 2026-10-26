@@ -7,6 +7,9 @@ plugins {
 }
 
 android {
+    buildFeatures {
+        buildConfig = true
+    }
     namespace = "com.mandarinpirate.pinetimegear"
     compileSdk {
         version = release(37) {

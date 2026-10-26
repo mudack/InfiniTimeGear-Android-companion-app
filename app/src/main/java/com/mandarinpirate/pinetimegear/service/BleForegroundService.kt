@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import com.mandarinpirate.data.local.ble.gatt.GattBatteryClient
 import com.mandarinpirate.domain.models.BleConnectionState
 import com.mandarinpirate.domain.models.BluetoothDevice
 import com.mandarinpirate.domain.repos.BleConnectionController
@@ -33,6 +34,8 @@ class BleForegroundService : Service() {
     @Inject
     lateinit var bleRepository: BleConnectionController
 
+    @Inject
+    lateinit var batteryClient: GattBatteryClient
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val bleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var isForegroundStarted = false
@@ -40,14 +43,14 @@ class BleForegroundService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        serviceScope.launch {
+        bleScope.launch {
             bleRepository.connectionState.collectLatest { connectionState ->
-                if (isForegroundStarted) {
-                    notificationManager.notify(
-                        NOTIFICATION_ID,
-                        createNotification(connectionState)
-                    )
-                }
+                if(connectionState is BleConnectionState.Connected) {
+                    batteryClient.subscribeOnPercentageNotification()!!
+                        .collectLatest { batteryPercentage ->
+                           updateNotification(connectionState, batteryPercentage)
+                        }
+                }else updateNotification(connectionState)
             }
         }
     }
@@ -94,7 +97,21 @@ class BleForegroundService : Service() {
             0
         }
 
-    private fun createNotification(connectionState: BleConnectionState): Notification {
+    private fun updateNotification(
+        connectionState: BleConnectionState,
+        batteryPercentage: Int? = null
+    ) {
+        if (!isForegroundStarted) return
+        notificationManager.notify(
+            NOTIFICATION_ID,
+            createNotification(connectionState, batteryPercentage)
+        )
+    }
+
+    private fun createNotification(
+        connectionState: BleConnectionState,
+        batteryPercentage: Int? = null
+    ): Notification {
         val notificationIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
@@ -105,11 +122,19 @@ class BleForegroundService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+
+        val contentText: String = when {
+            connectionState is BleConnectionState.Connected && batteryPercentage != null -> getString(
+                R.string.ble_notification_connected_notification_text,
+                batteryPercentage
+            )
+            else -> connectionState.notificationMessage()
+        }
         return NotificationCompat.Builder(applicationContext, NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setLargeIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))
             .setContentTitle(getString(R.string.app_name))
-            .setContentText(connectionState.notificationMessage())
+            .setContentText(contentText)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .build()
@@ -122,14 +147,17 @@ class BleForegroundService : Service() {
         BleConnectionState.WaitingForBluetooth -> {
             getString(R.string.ble_notification_waiting_for_bluetooth)
         }
+
         is BleConnectionState.Reconnecting -> {
             getString(R.string.ble_notification_reconnecting)
         }
 
         BleConnectionState.CantResolveTheDevice ->
             getString(R.string.ble_notification_cant_resolve_the_device)
+
         BleConnectionState.UnableToStartGattConnection ->
             getString(R.string.ble_notification_unable_to_start_gatt_connection)
+
         is BleConnectionState.UndefinedBehavior -> this.message //todo <release> replace with abstract error or consult with designer how to do it better
     }
 

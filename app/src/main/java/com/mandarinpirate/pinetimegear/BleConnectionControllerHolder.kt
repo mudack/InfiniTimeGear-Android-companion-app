@@ -12,9 +12,9 @@ import jakarta.inject.Singleton
  * and be able to provide it under different interfaces
  * */
 @Singleton
-class BleControllerHolder @Inject constructor(
+class BleConnectionControllerHolder @Inject constructor(
     @ApplicationContext context: Context,
     bluetoothManager: BluetoothManager
 ) {
-    val instance = SingleDeviceBleConnectionController(bluetoothManager.adapter, context)
+    val instance = SingleDeviceBleConnectionController(bluetoothManager.adapter, context, BuildConfig.DEBUG)
 }

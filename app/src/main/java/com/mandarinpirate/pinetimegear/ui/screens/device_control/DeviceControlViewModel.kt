@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mandarinpirate.data.local.ble.gatt.GattBatteryClient
 import com.mandarinpirate.domain.BleServiceManager
+import com.mandarinpirate.domain.models.BleConnectionState
 import com.mandarinpirate.domain.models.BluetoothDevice
 import com.mandarinpirate.domain.repos.BleConnectionController
 import com.mandarinpirate.domain.repos.PreferencesStoreRepo
@@ -35,13 +36,25 @@ class DeviceControlViewModel @Inject constructor(
                 ?: throw NullPointerException("The collecting device cannot be null ")
             _uiState.update { it.copy(device = BluetoothDeviceUi.fromDomain(device)) }
         }
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             bleRepo.connectionState.collectLatest { connectionState ->
                 _uiState.update {
                     it.copy(
                         connection = connectionState.toUiConnectionState(),
                         gattLog = "${it.gattLog}\nstate=$connectionState"
                     )
+                }
+                if (connectionState is BleConnectionState.Connected) {
+                    gattBatteryClient.subscribeOnPercentageNotification()!!
+                        .collectLatest { batteryPercentage ->
+                            _uiState.update {
+                                it.copy(
+                                    connection = connectionState.toUiConnectionState(),
+                                    gattLog = "${it.gattLog}\nstate=$connectionState",
+                                    batteryPercent = batteryPercentage
+                                )
+                            }
+                        }
                 }
             }
         }
@@ -56,13 +69,6 @@ class DeviceControlViewModel @Inject constructor(
             DeviceControlEvent.TryToDisconnect -> {
                 bleServiceManager.stopService()
             }
-
-            DeviceControlEvent.ReadBattery -> {
-                viewModelScope.launch(Dispatchers.IO) {
-                    _uiState.update { it.copy(batteryPercent = gattBatteryClient.getPercentage()) }
-                }
-            }
         }
     }
-
 }

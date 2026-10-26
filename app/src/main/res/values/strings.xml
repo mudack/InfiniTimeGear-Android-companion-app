@@ -2,7 +2,8 @@
     <string name="app_name">PineTime Gear Companion App</string>
     <string name="ble_notification_channel_name">BLE connection</string>
     <string name="ble_notification_channel_description">Shows the BLE connection state</string>
-    <string name="ble_notification_connected">Device connected</string>
+    <string name="ble_notification_connected">Connected</string>
+    <string name="ble_notification_connected_notification_text">Connected: Battery %d %%</string>
     <string name="ble_notification_connecting">Connecting to device</string>
     <string name="ble_notification_disconnected">Device disconnected</string>
     <string name="ble_notification_waiting_for_bluetooth">Waiting for Bluetooth to be enabled</string>

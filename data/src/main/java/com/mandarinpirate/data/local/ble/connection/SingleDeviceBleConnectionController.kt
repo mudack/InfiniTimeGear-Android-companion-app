@@ -3,8 +3,8 @@ package com.mandarinpirate.data.local.ble.connection
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothGatt
-import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothProfile
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -12,7 +12,15 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.mandarinpirate.data.local.ble.compat.BluetoothStatusCodes
+import com.mandarinpirate.data.local.ble.compat.CompatBluetoothGattCallback
+import com.mandarinpirate.data.local.ble.compat.compatWriteCharacteristic
+import com.mandarinpirate.data.local.ble.compat.compatWriteDescriptor
 import com.mandarinpirate.data.local.ble.gatt.GattClient
+import com.mandarinpirate.data.local.ble.models.DescriptorStatus
+import com.mandarinpirate.data.local.ble.models.EnableGattNotificationStates
+import com.mandarinpirate.data.local.ble.models.EnabledGattNotificationKey
+import com.mandarinpirate.data.local.ble.models.GattNotification
 import com.mandarinpirate.data.utilConnectGatt
 import com.mandarinpirate.domain.models.BleConnectionState
 import com.mandarinpirate.domain.models.BluetoothDevice
@@ -22,12 +30,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import okio.IOException
 import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
@@ -35,7 +47,8 @@ import kotlin.coroutines.cancellation.CancellationException
 @SuppressLint("MissingPermission")
 class SingleDeviceBleConnectionController(
     private val bluetoothAdapter: BluetoothAdapter,
-    private val context: Context
+    private val context: Context,
+    private val isDebug: Boolean = true
 ) : BleConnectionController, GattClient {
 
     /** Hints for my self
@@ -50,8 +63,9 @@ class SingleDeviceBleConnectionController(
     private val connectionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val connectionMutex = Mutex()
 
+    private var pendingDiscoverStatus: CompletableDeferred<Int>? = null
     private var activeDevice: BluetoothDevice? = null
-    private var currentGatt: BluetoothGatt? = null
+    private var actualGatt: BluetoothGatt? = null
     private var reconnectEnabled = false
     private val events = Channel<BleEvents>(Channel.Factory.UNLIMITED)
 
@@ -69,50 +83,51 @@ class SingleDeviceBleConnectionController(
         }
     }
 
-    private val bluetoothGattCallback = object : BluetoothGattCallback() {
-        override fun onServicesDiscovered(gatt: BluetoothGatt?, status: Int) {
-            Log.d(TAG, "Discovery status: $status")
-            Log.d(TAG, "Device: ${gatt?.device?.name}")
-
-            if (status != BluetoothGatt.GATT_SUCCESS || gatt == null) {
-                Log.e(TAG, "Service discovery failed")
+    private val bluetoothGattCallback = object : CompatBluetoothGattCallback() {
+        override fun onServicesDiscovered(currentGatt: BluetoothGatt?, status: Int) {
+            if (currentGatt !== actualGatt) {
+                val msg = "Service discovery failed currentGatt is not actualGatt"
+                pendingDiscoverStatus?.completeExceptionally(IllegalStateException(msg))
+                Log.e(TAG, msg)
                 return
             }
+            Log.d(TAG, "Discovery status: $status")
+            Log.d(TAG, "Device: ${currentGatt?.device?.name}")
 
-            gatt.services.forEach { service ->
-                Log.d(TAG, "Service: ${service.uuid}")
+            if (status != BluetoothGatt.GATT_SUCCESS || currentGatt == null) {
+                val msg = "Service discovery failed"
+                pendingDiscoverStatus?.completeExceptionally(IllegalStateException(msg))
+                Log.e(TAG, msg)
+                return
+            }
+            pendingDiscoverStatus?.complete(status)
+            if (isDebug) {
+                currentGatt.services.forEach { service ->
+                    Log.d(TAG, "Service: ${service.uuid}")
 
-                service.characteristics.forEach { characteristic ->
-                    Log.d(TAG, "  Characteristic: ${characteristic.uuid}")
+                    service.characteristics.forEach { characteristic ->
+                        Log.d(TAG, "  Characteristic: ${characteristic.uuid}")
+                    }
+                }
+
+                val batteryService =
+                    currentGatt.getService(UUID.fromString("0000180f-0000-1000-8000-00805f9b34fb"))
+
+                if (batteryService == null) {
+                    Log.e(TAG, "Battery service NOT FOUND")
+                    return
                 }
             }
-
-            val batteryService = gatt.getService(UUID.fromString("0000180f-0000-1000-8000-00805f9b34fb"))
-
-            if (batteryService == null) {
-                Log.e(TAG, "Battery service NOT FOUND")
-                return
-            }
         }
+
         override fun onCharacteristicWrite(
             gatt: BluetoothGatt?,
             characteristic: BluetoothGattCharacteristic?,
             status: Int
         ) {
+            if (gatt !== actualGatt) return
             pendingWriteCharacteristicStatus?.complete(status)
             pendingWriteCharacteristicStatus = null
-        }
-        override fun onCharacteristicRead(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray, status: Int) {
-           handleReadCharacteristic(characteristic, value, status, false)
-        }
-        @Deprecated("Deprecated in Java")
-        override fun onCharacteristicRead(gatt: BluetoothGatt?, characteristic: BluetoothGattCharacteristic?, status: Int) {
-            val value = if (status == BluetoothGatt.GATT_SUCCESS) {
-                characteristic?.value?.copyOf()
-            } else {
-                null
-            }
-            handleReadCharacteristic(characteristic, value, status, true)
         }
 
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
@@ -125,20 +140,62 @@ class SingleDeviceBleConnectionController(
                     events.trySend(BleEvents.Disconnected(gatt, status))
             }
         }
-    }
-    private fun handleReadCharacteristic(
-        characteristic: BluetoothGattCharacteristic?,
-        value: ByteArray?,
-        status: Int,
-        isDeprecatedCallback: Boolean
-    ) {
-        Log.i(TAG, "uuid ${characteristic?.uuid}\tvalue ${value?.toString(Charsets.UTF_8)}\tisDeprecated $isDeprecatedCallback")
-        if (status == BluetoothGatt.GATT_SUCCESS && value != null) {
-            pendingReadCharacteristic?.complete(value)
-        } else {
-            pendingReadCharacteristic?.completeExceptionally(IOException("GATT read failed: $status"))
+
+        override fun onCharacteristicChangedCompat(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            value: ByteArray
+        ) {
+            if (gatt !== actualGatt) return
+            val emitStatus = _notifications.tryEmit(GattNotification(characteristic.uuid, value))
+            if (!emitStatus) Log.w(
+                TAG,
+                "_notifications : SharedFlow's buffer is overflow so _notifications.tryEmit returned false"
+            )
         }
-        pendingReadCharacteristic = null
+
+        override fun onDescriptorWrite(
+            currentGatt: BluetoothGatt?,
+            descriptor: BluetoothGattDescriptor?,
+            status: Int
+        ) {
+            when {
+                currentGatt !== actualGatt -> {
+                    val msg = "onDescriptorWrite currentGatt !== actualGatt"
+                    Log.w(TAG, msg)
+                    pendingDescriptorWriteStatus?.completeExceptionally(IllegalStateException(msg))
+                    return
+                }
+
+                descriptor == null -> {
+                    val msg = "onDescriptorWrite descriptor == null"
+                    Log.w(TAG, msg)
+                    pendingDescriptorWriteStatus?.completeExceptionally(IllegalStateException(msg))
+                    return
+                }
+
+                else -> pendingDescriptorWriteStatus?.complete(DescriptorStatus(descriptor, status))
+            }
+        }
+
+
+        override fun onCharacteristicReadCompat(
+            characteristic: BluetoothGattCharacteristic?,
+            value: ByteArray?,
+            status: Int,
+            isDeprecatedCallback: Boolean
+        ) {
+            Log.i(
+                TAG,
+                "uuid ${characteristic?.uuid}\tvalue ${value?.toString(Charsets.UTF_8)}\tisDeprecated $isDeprecatedCallback"
+            )
+            if (status == BluetoothGatt.GATT_SUCCESS && value != null) {
+                pendingReadCharacteristic?.complete(value)
+            } else {
+                pendingReadCharacteristic?.completeExceptionally(IOException("GATT read failed: $status"))
+            }
+            pendingReadCharacteristic = null
+        }
     }
 
 
@@ -235,7 +292,7 @@ class SingleDeviceBleConnectionController(
                 Log.e(TAG, msg)
                 return
             }
-            currentGatt = gatt
+            actualGatt = gatt
         }
     }
 
@@ -252,33 +309,37 @@ class SingleDeviceBleConnectionController(
     }
 
     private fun closeCurrentGattLocked() { //make sure this func is called into locked blocks by mutex
-        currentGatt?.run {
+        actualGatt?.run {
             disconnect()//todo move it out of mutex lock properly
             close()//todo move it out of mutex lock properly
         }
-        currentGatt = null
+        actualGatt = null
     }
 
     private suspend fun onConnected(gatt: BluetoothGatt) {
         val isCurrent = connectionMutex.withLock {
-            gatt === currentGatt
+            gatt === actualGatt
         }
 
         if (!isCurrent) {
             gatt.close()
             return
         }
+        pendingDiscoverStatus = CompletableDeferred()
         val isDiscoverInitSuccessful = gatt.discoverServices()
-        if(isDiscoverInitSuccessful) Log.i(TAG, "discoverServices Gatt service discovering has started")
+        if (isDiscoverInitSuccessful) Log.i(
+            TAG,
+            "discoverServices Gatt service discovering has started"
+        )
         else Log.i(TAG, "discoverServices Failed initialization ")
         _connectionState.value = BleConnectionState.Connected
     }
 
     private suspend fun onDisconnected(gatt: BluetoothGatt, status: Int) {
         val wasCurrent = connectionMutex.withLock {
-            if (gatt !== currentGatt) false
+            if (gatt !== actualGatt) false
             else {
-                currentGatt = null
+                actualGatt = null
                 true
             }
         }
@@ -312,8 +373,8 @@ class SingleDeviceBleConnectionController(
     private suspend fun onBluetoothDisabled() {
         connectionMutex.withLock {
             if (activeDevice == null) return
-            currentGatt?.close()
-            currentGatt = null
+            actualGatt?.close()
+            actualGatt = null
             _connectionState.value = BleConnectionState.WaitingForBluetooth
         }
     }
@@ -332,30 +393,133 @@ class SingleDeviceBleConnectionController(
     //But it can be complicated to keep same instance of BluetoothGatt object
     //so for now i prefer to do it in the one class
 
-    private val operationMutex = Mutex()
+    private val operationMutex = connectionMutex
 
     private var pendingReadCharacteristic: CompletableDeferred<ByteArray>? = null
     private var pendingWriteCharacteristicStatus: CompletableDeferred<Int>? = null
+    private var pendingDescriptorWriteStatus: CompletableDeferred<DescriptorStatus>? = null
+
+    private val enabledNotification = mutableSetOf<EnabledGattNotificationKey>()
+    private val _notifications = MutableSharedFlow<GattNotification>(
+        replay = 0,
+        extraBufferCapacity = 64
+    )
+
+    private val notifications: SharedFlow<GattNotification> =
+        _notifications.asSharedFlow()
 
     override suspend fun readCharacteristic(
         serviceUUID: UUID,
         characteristicUUID: UUID
-    ): ByteArray = operationMutex.withLock{
-        pendingReadCharacteristic = CompletableDeferred<ByteArray>()
-        val service = currentGatt!!.getService(serviceUUID)//todo remove !! operator
-        val characteristic = service.getCharacteristic(characteristicUUID) //todo remove !! operator
-        val isInitiatedSuccessful = currentGatt!!.readCharacteristic(characteristic) //todo remove !! operator
-        if (!isInitiatedSuccessful) throw IllegalStateException("readCharacteristic init failed")
-        return pendingReadCharacteristic!!.await() //todo remove !! operator
+    ): ByteArray =
+        operationMutex.withLock { //todo check whether shall i use separated mutex such as operationMutex or connectionMutex bcs despite names, both has async access to the actualGatt...
+            pendingReadCharacteristic = CompletableDeferred<ByteArray>()
+            val service = actualGatt!!.getService(serviceUUID)//todo remove !! operator
+            val characteristic =
+                service.getCharacteristic(characteristicUUID) //todo remove !! operator
+            val isInitiatedSuccessful =
+                actualGatt!!.readCharacteristic(characteristic) //todo remove !! operator
+            if (!isInitiatedSuccessful) throw IllegalStateException("readCharacteristic init failed")
+            return pendingReadCharacteristic!!.await() //todo remove !! operator
+        }
+
+    @SuppressLint("MissingPermission")
+    override suspend fun enableNotifications(
+        serviceUUID: UUID,
+        characteristicUUID: UUID,
+        descriptorUUID: UUID
+    ): EnableGattNotificationStates {
+        val discoveryStatus = withTimeoutOrNull(DISCOVERY_TIMEOUT_MS) { pendingDiscoverStatus!!.await() }
+        Log.i(TAG, "enableNotifications await discoveryStatus = $discoveryStatus")
+        if (discoveryStatus == null) return EnableGattNotificationStates.TimeoutException
+        if(discoveryStatus != BluetoothStatusCodes.SUCCESS.code) return EnableGattNotificationStates.UndefinedBehaviour //discovery failure
+        operationMutex.withLock {
+            Log.i(TAG, "enableNotification getting gatt")
+            val gatt = actualGatt!! //todo solve null exception
+
+            Log.i(TAG, "enableNotification getting service by UUID $serviceUUID")
+            val service = gatt.getService(serviceUUID)!!  //todo remove !! operator
+
+            Log.i(TAG, "enableNotification getting characteristic by UUID $characteristicUUID")
+            val characteristic =
+                service.getCharacteristic(characteristicUUID)
+
+            val currentGattNotificationKey = EnabledGattNotificationKey(
+                serviceUUID,
+                service.instanceId,
+                characteristicUUID,
+                characteristic.instanceId
+            )
+
+            val isCurrentNotificationEnabled =
+                enabledNotification.contains(currentGattNotificationKey)
+            if (isCurrentNotificationEnabled) {
+                Log.i(TAG, "enableNotification EnableGattNotificationStates.AlreadyEnabled")
+                return EnableGattNotificationStates.AlreadyEnabled(
+                    notifications
+                )
+            }
+
+            Log.i(TAG, "enableNotification getting descriptor by UUID $descriptorUUID")
+            val descriptor: BluetoothGattDescriptor? = characteristic.getDescriptor(descriptorUUID)
+            if (descriptor == null) {
+                Log.w(
+                    TAG,
+                    "enableNotification descriptor == null no descriptor with UUID $descriptorUUID was found"
+                )
+                return EnableGattNotificationStates.NoDescriptorWithTheGivenUUIDWasFound(
+                    descriptorUUID
+                )
+            }
+
+            pendingDescriptorWriteStatus = CompletableDeferred()
+            if (!gatt.setCharacteristicNotification(
+                    characteristic,
+                    true
+                )
+            ) {
+                Log.w(TAG, "enableNotification RequestedNotificationStatusSetFailure")
+                return EnableGattNotificationStates.RequestedNotificationStatusSetFailure
+            }
+
+
+            Log.w(TAG, "enableNotification writing descriptor")
+            gatt.compatWriteDescriptor(
+                descriptor,
+                BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+            )
+            val descriptorWriteStatus =
+                withTimeoutOrNull(DESCRIPTOR_WRITE_TIMEOUT_MS) { //can return null cause of timeout, it solves problem with deadlock
+                    pendingDescriptorWriteStatus?.await() //not null guarantee by mutex and set the value into it higher
+                }
+            val isDescriptorWriteTimeOut = descriptorWriteStatus == null
+            if (isDescriptorWriteTimeOut) {
+                Log.w(TAG, "enableNotification TimeOut")
+                return EnableGattNotificationStates.TimeoutException
+            } else {
+                Log.w(
+                    TAG, "enableNotification pendingDescriptorWriteStatus: $descriptorWriteStatus"
+                )
+                if (descriptorWriteStatus.status == BluetoothStatusCodes.SUCCESS.code) {
+                    enabledNotification.add(currentGattNotificationKey)
+                    return EnableGattNotificationStates.Success(notifications)
+                } else return EnableGattNotificationStates.UndefinedBehaviour
+            }
+        }
     }
 
-    override suspend fun writeCharacteristic(characteristic: BluetoothGattCharacteristic) {//todo not finished yet
+    override suspend fun writeCharacteristic(
+        characteristic: BluetoothGattCharacteristic,
+        value: ByteArray,
+        writeType: Int
+    ) {//todo not finished yet
         operationMutex.withLock {
-            pendingWriteCharacteristicStatus = CompletableDeferred<Int>()
-//        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) { //todo research about how to use not deprecated func to writeCharacteristics
-//            currentGatt!!.writeCharacteristic(characteristic, value, valueType)
-//        }
-            currentGatt!!.writeCharacteristic(characteristic) //todo remove !! operator
+            pendingWriteCharacteristicStatus = CompletableDeferred()
+            actualGatt!!.compatWriteCharacteristic(
+                characteristic,
+                value,
+                writeType
+            )//todo solve null exception
             pendingWriteCharacteristicStatus?.await()
         }
     }
@@ -363,5 +527,8 @@ class SingleDeviceBleConnectionController(
 
     companion object {
         const val TAG = "MyBleRepoImpl"
+
+        private const val DESCRIPTOR_WRITE_TIMEOUT_MS = 5_000L
+        private const val DISCOVERY_TIMEOUT_MS = 5_000L
     }
 }

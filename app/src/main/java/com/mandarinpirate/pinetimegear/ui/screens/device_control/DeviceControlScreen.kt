@@ -43,21 +43,6 @@ fun DeviceControlScreen(onWorkingHours: () -> Unit, onChooseAnotherDevice: () ->
     PineTimeGearCompanionAppTheme {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            topBar = {
-                Column {
-                    Text(stringResource(R.string.status), fontSize = 6.sp)
-                    Row { when (uiState.connection) {
-                        ConnectionState.CONNECTED -> ConnectedContent()
-                        ConnectionState.DISCONNECTED -> DisconnectedContent()
-                        ConnectionState.CONNECTING -> ConnectingContent()
-                        ConnectionState.WAITING_FOR_BLUETOOTH -> WaitingForBluetoothContent()
-                        ConnectionState.RECONNECTING -> ReconnectingContent()
-                        ConnectionState.ERROR -> ErrorContent(stringResource(R.string.error_something_went_wrong))
-                    }
-                        Text("Battery: ${uiState.batteryPercent}")//todo remove hardcode
-                    }
-                }
-            }
         ) { innerPadding ->
             DeviceControlContent(
                 Modifier.padding(innerPadding),
@@ -80,6 +65,20 @@ fun DeviceControlContent(
 ) {
     // TODO: Move temporary UI strings to string resources.
     Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column {
+            Text(stringResource(R.string.status), fontSize = 6.sp)
+            Row { when (uiState.connection) {
+                ConnectionState.CONNECTED -> ConnectedContent()
+                ConnectionState.DISCONNECTED -> DisconnectedContent()
+                ConnectionState.CONNECTING -> ConnectingContent()
+                ConnectionState.WAITING_FOR_BLUETOOTH -> WaitingForBluetoothContent()
+                ConnectionState.RECONNECTING -> ReconnectingContent()
+                ConnectionState.ERROR -> ErrorContent(stringResource(R.string.error_something_went_wrong))
+            }
+                Text("Battery: ${uiState.batteryPercent}")//todo remove hardcode
+            }
+        }
+
         Text("Device")//todo hardcode
         Text("name: " + uiState.device.name)
         Text("mac addr: " + uiState.device.macAddress)
@@ -97,12 +96,6 @@ fun DeviceControlContent(
             }
             Text(text)
         }
-        Button(onClick = {
-            sendEvent(DeviceControlEvent.ReadBattery)
-        }) {
-            Text("Get battery")//todo hardcode
-        }
-
         Spacer(Modifier.height(20.dp))
     }
 }

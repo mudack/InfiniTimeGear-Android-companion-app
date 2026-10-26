@@ -5,12 +5,10 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothGattConnectionSettings
-import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.os.Build
-import android.util.Log
 import androidx.annotation.RequiresPermission
-import java.util.concurrent.Executor
+import java.util.UUID
 
 
 fun getPermissionRequiredForBleScan() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -39,3 +37,5 @@ fun BluetoothDevice.utilConnectGatt(
         this.connectGatt(context, autoConnect, bluetoothGattCallback)
     }
 }
+
+fun String.toJavaUUID(): UUID = UUID.fromString(this)
