@@ -13,18 +13,18 @@ fun BluetoothGatt.compatWriteCharacteristic(
     characteristic: BluetoothGattCharacteristic,
     value: ByteArray,
     writeType: Int
-): BluetoothStatusCodes =
+): BluetoothStatusEnum =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) { //todo research about how to use not deprecated func to writeCharacteristics
         val codeResult = this.writeCharacteristic(characteristic, value, writeType)
-        BluetoothStatusCodes.fromCode(codeResult)
+        BluetoothStatusEnum.fromCode(codeResult)
     } else {
         characteristic.writeType = writeType
         @Suppress("DEPRECATION")
         characteristic.value = value
         @Suppress("DEPRECATION")
         val isSuccessful = this.writeCharacteristic(characteristic)
-        if (isSuccessful) BluetoothStatusCodes.SUCCESS
-        else BluetoothStatusCodes.UNKNOWN_ERROR
+        if (isSuccessful) BluetoothStatusEnum.SUCCESS
+        else BluetoothStatusEnum.UNKNOWN_ERROR
     }
 
 
@@ -32,18 +32,18 @@ fun BluetoothGatt.compatWriteCharacteristic(
 fun BluetoothGatt.compatWriteDescriptor(
     descriptor: BluetoothGattDescriptor,
     value: ByteArray
-): BluetoothStatusCodes {
+): BluetoothStatusEnum {
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val codeResult = writeDescriptor(descriptor, value)
-        BluetoothStatusCodes.fromCode(codeResult)
+        BluetoothStatusEnum.fromCode(codeResult)
     } else {
         @Suppress("DEPRECATION")
         descriptor.value = value
 
         @Suppress("DEPRECATION")
         val isSuccessful = writeDescriptor(descriptor)
-        if (isSuccessful) BluetoothStatusCodes.SUCCESS
-        else BluetoothStatusCodes.UNKNOWN_ERROR
+        if (isSuccessful) BluetoothStatusEnum.SUCCESS
+        else BluetoothStatusEnum.UNKNOWN_ERROR
     }
 }
 

@@ -26,6 +26,12 @@ android {
 dependencies {
     implementation(project(":domain"))
 
+
+    testImplementation(libs.mockk.jvm)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.truth)
+//    testImplementation("org.robolectric:robolectric:4.18")
+
     /** DataStore */
     implementation(libs.androidx.datastore.preferences)
 

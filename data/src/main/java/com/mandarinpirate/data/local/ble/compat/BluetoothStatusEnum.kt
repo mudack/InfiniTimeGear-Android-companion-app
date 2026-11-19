@@ -1,6 +1,6 @@
 package com.mandarinpirate.data.local.ble.compat
 
-enum class BluetoothStatusCodes(val code: Int) {
+enum class BluetoothStatusEnum(val code: Int) {
     SUCCESS(0),
     MISSING_PERMISSION(6),
     SERVICE_NOT_BOUND(9),
@@ -9,7 +9,7 @@ enum class BluetoothStatusCodes(val code: Int) {
     UNKNOWN_ERROR(Int.MAX_VALUE);
 
     companion object {
-        fun fromCode(code: Int): BluetoothStatusCodes =
+        fun fromCode(code: Int): BluetoothStatusEnum =
             entries.firstOrNull { it.code == code }
                 ?: UNKNOWN_ERROR
     }
