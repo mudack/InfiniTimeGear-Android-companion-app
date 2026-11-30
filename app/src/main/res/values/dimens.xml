@@ -1,16 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="issue_message_default_corner_size">6dp</dimen>
-    <dimen name="issue_message_padding_size">8dp</dimen>
-    <dimen name="issue_message_space_between_contents">8dp</dimen>
-    <dimen name="issue_message_default_border_width">2dp</dimen>
-    <dimen name="issue_message_default_inner_content_padding">6dp</dimen>
     <dimen name="issue_alert_dialog_default_width">270dp</dimen>
     <dimen name="issue_alert_dialog_default_content_padding">10dp</dimen>
-    <dimen name="fab_size">56dp</dimen>
     <dimen name="fab_icon_size">24dp</dimen>
-    <dimen name="ble_devices_list_space_between_items">4.dp</dimen>
-    <dimen name="space_in_fab_container_between_chip_scroll_down_and_scan_butt">6dp</dimen>
-    <dimen name="space_in_fab_container_between_chip_scroll_down_and_scan_button">6dp</dimen>
-    <dimen name="scanned_device_list_item_horizontal_padding">6dp</dimen>
+    <dimen name="ble_devices_list_space_between_items">8dp</dimen>
+    <dimen name="onboarding_horizontal_padding">24dp</dimen>
+    <dimen name="onboarding_vertical_padding">16dp</dimen>
+    <dimen name="onboarding_logo_height">120dp</dimen>
+    <dimen name="onboarding_logo_bottom_space">24dp</dimen>
+    <dimen name="onboarding_small_space">8dp</dimen>
+    <dimen name="onboarding_features_top_space">32dp</dimen>
+    <dimen name="onboarding_features_space_between">16dp</dimen>
+    <dimen name="onboarding_feature_icon_size">24dp</dimen>
+    <dimen name="onboarding_button_height">56dp</dimen>
+
+    <dimen name="issue_panel_outer_padding">12dp</dimen>
+    <dimen name="issue_panel_corner_radius">20dp</dimen>
+    <dimen name="issue_panel_max_height">320dp</dimen>
+    <dimen name="issue_panel_inner_horizontal_padding">12dp</dimen>
+    <dimen name="issue_panel_inner_vertical_padding">4dp</dimen>
+    <dimen name="issue_row_vertical_padding">8dp</dimen>
+    <dimen name="issue_row_icon_circle_size">40dp</dimen>
+    <dimen name="issue_row_icon_size">22dp</dimen>
+    <dimen name="issue_row_space_between">12dp</dimen>
+
+    <dimen name="scan_screen_horizontal_padding">16dp</dimen>
+    <dimen name="scan_small_space">8dp</dimen>
+    <dimen name="scan_radar_icon_size">96dp</dimen>
+    <dimen name="scan_radar_icon_size_compact">48dp</dimen>
+    <dimen name="scan_button_height">56dp</dimen>
+    <dimen name="scan_button_vertical_padding">16dp</dimen>
+
+    <dimen name="device_card_corner_radius">16dp</dimen>
+    <dimen name="device_card_padding">12dp</dimen>
+    <dimen name="device_card_icon_circle_size">44dp</dimen>
+    <dimen name="device_card_space_between">12dp</dimen>
+    <dimen name="device_label_corner_radius">6dp</dimen>
+    <dimen name="signal_bar_width">4dp</dimen>
+    <dimen name="signal_bar_min_height">6dp</dimen>
+    <dimen name="signal_bar_space_between">2dp</dimen>
 </resources>

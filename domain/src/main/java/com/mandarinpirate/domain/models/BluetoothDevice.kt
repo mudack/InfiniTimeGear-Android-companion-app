@@ -2,7 +2,8 @@ package com.mandarinpirate.domain.models
 
 data class BluetoothDevice(
     val name: String,
-    val macAddress: String
+    val macAddress: String,
+    val rssi: Int? = null, // TODO: fill from the Nordic scanner; null = unknown signal strength
 ) {
 
     override fun equals(other: Any?): Boolean {

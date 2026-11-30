@@ -3,7 +3,7 @@ package com.mandarinpirate.domain
 import com.mandarinpirate.domain.models.BleScanFilter
 import com.mandarinpirate.domain.models.BluetoothDevice
 
-interface BleScanController {
+interface BleScanner {
     val isScanning: Boolean
     fun startScan(
         onScanResult: (callbackType: Int, device: BluetoothDevice) -> Unit,

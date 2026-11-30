@@ -5,9 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.mandarinpirate.pinetimegear.R
 import com.mandarinpirate.pinetimegear.ui.entities.AlertDialogData
+import com.mandarinpirate.pinetimegear.ui.entities.AppIssueType
 import com.mandarinpirate.pinetimegear.ui.entities.IssueMessageUI
 import com.mandarinpirate.pinetimegear.ui.entities.IssuePermissionStatus
-import com.mandarinpirate.pinetimegear.ui.entities.AppIssueType
 
 fun mapIssueToAlertDialogData(
     context: Context,
@@ -140,7 +140,7 @@ fun mapIssueToAlertDialogData(
 }
 
 @Composable
-fun mapIssueTypeToIssueMessageUI( //map bluetooth issue into label
+fun mapIssueTypeToIssueMessageUI( //map bluetooth issue into label, "why it's needed" line and icon
     issueType: AppIssueType
 ): IssueMessageUI = IssueMessageUI(
     message =
@@ -175,5 +175,23 @@ fun mapIssueTypeToIssueMessageUI( //map bluetooth issue into label
             )
 
         },
+    reason = stringResource(
+        when (issueType) {
+            AppIssueType.BluetoothIsNotEnabled -> R.string.issue_reason_bluetooth_off
+            is AppIssueType.HardwareIssue -> R.string.issue_reason_no_hardware
+            is AppIssueType.Permissions.Bluetooth -> R.string.issue_reason_bluetooth_permission
+            is AppIssueType.Permissions.FineLocation -> R.string.issue_reason_location_permission
+            is AppIssueType.Permissions.PostNotification -> R.string.issue_reason_notification_permission
+            is AppIssueType.BluetoothScanIssue -> R.string.issue_reason_scan_failed
+        }
+    ),
+    icon = when (issueType) {
+        AppIssueType.BluetoothIsNotEnabled -> R.drawable.ic_bluetooth_disabled
+        is AppIssueType.HardwareIssue -> R.drawable.ic_bluetooth_disabled
+        is AppIssueType.Permissions.Bluetooth -> R.drawable.ic_bluetooth
+        is AppIssueType.Permissions.FineLocation -> R.drawable.ic_location
+        is AppIssueType.Permissions.PostNotification -> R.drawable.ic_notifications
+        is AppIssueType.BluetoothScanIssue -> R.drawable.ic_warning
+    },
     type = issueType
 )

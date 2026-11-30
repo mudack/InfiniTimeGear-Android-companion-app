@@ -2,7 +2,6 @@ package com.mandarinpirate.pinetimegear.ui.screens.device_control
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.mandarinpirate.data.local.ble.gatt.GattBatteryClient
 import com.mandarinpirate.domain.BleServiceManager
 import com.mandarinpirate.domain.models.BleConnectionState
 import com.mandarinpirate.domain.models.BluetoothDevice
@@ -24,7 +23,7 @@ class DeviceControlViewModel @Inject constructor(
     private val preferencesStoreRepo: PreferencesStoreRepo,
     private val bleRepo: BleConnectionController,
     private val bleServiceManager: BleServiceManager,
-    private val gattBatteryClient: GattBatteryClient
+//    private val gattBatteryClient: GattBatteryClient
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(DeviceControlState())
 
@@ -45,16 +44,16 @@ class DeviceControlViewModel @Inject constructor(
                     )
                 }
                 if (connectionState is BleConnectionState.Connected) {
-                    gattBatteryClient.subscribeOnPercentageNotification()!!
-                        .collectLatest { batteryPercentage ->
-                            _uiState.update {
-                                it.copy(
-                                    connection = connectionState.toUiConnectionState(),
-                                    gattLog = "${it.gattLog}\nstate=$connectionState",
-                                    batteryPercent = batteryPercentage
-                                )
-                            }
-                        }
+//                    gattBatteryClient.subscribeOnPercentageNotification()!!
+//                        .collectLatest { batteryPercentage ->
+//                            _uiState.update {
+//                                it.copy(
+//                                    connection = connectionState.toUiConnectionState(),
+//                                    gattLog = "${it.gattLog}\nstate=$connectionState",
+//                                    batteryPercent = batteryPercentage
+//                                )
+//                            }
+//                        }
                 }
             }
         }

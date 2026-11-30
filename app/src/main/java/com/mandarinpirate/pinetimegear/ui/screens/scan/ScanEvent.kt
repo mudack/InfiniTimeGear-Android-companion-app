@@ -6,8 +6,7 @@ import com.mandarinpirate.pinetimegear.ui.entities.BluetoothDeviceUi
 
 sealed interface ScanEvent {
     data object FirstOnResume : ScanEvent
-    data class OnFabPressed(val issueExistsDialogData: AlertDialogData) : ScanEvent
-    data object ScrollDownChipClicked : ScanEvent
+    data object ScanButtonPressed : ScanEvent
     data object DismissAlertDialog : ScanEvent
     data object EnablingBluetoothNoPermissionException : ScanEvent
     data object RequireToCheckIsBluetoothEnabled: ScanEvent //actually it trigger UI to check bluetooth to be enabled and if android ver. is <=11 will also trigger to check location

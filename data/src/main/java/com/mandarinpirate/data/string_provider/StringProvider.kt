@@ -1,4 +1,4 @@
-package com.mandarinpirate.data.local.string_provider
+package com.mandarinpirate.data.string_provider
 
 import androidx.annotation.StringRes
 

@@ -6,6 +6,11 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+ksp {
+    arg("dagger.experimentalDaggerErrorMessages", "enabled")
+    arg("dagger.fullBindingGraphValidation", "ERROR")
+}
+
 android {
     buildFeatures {
         buildConfig = true

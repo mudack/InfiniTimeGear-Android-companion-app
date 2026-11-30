@@ -6,6 +6,12 @@ sealed interface ScanStatus {
     data class DeviceFound(val device: BluetoothDevice) : ScanStatus
     data class PermissionNotProvided(val notProvidedPermission: String) : ScanStatus
 
+    /** Scan couldn't start: Bluetooth is turned off */
+    data object BluetoothIsNotEnabled : ScanStatus
+
+    /** Scan couldn't start: the phone has no Bluetooth adapter */
+    data object BluetoothIsNotAvailable : ScanStatus
+
     sealed class ScanFailed(errorCode: Int) : ScanStatus {
 //        object NoError : ScanFailed //error number = 0
 

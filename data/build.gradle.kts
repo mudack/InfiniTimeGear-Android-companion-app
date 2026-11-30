@@ -26,6 +26,9 @@ android {
 dependencies {
     implementation(project(":domain"))
 
+    implementation(libs.nordic.ble.ktx)
+    implementation(libs.nordic.ble.common)
+    implementation(libs.nordic.ble.livedata)
 
     testImplementation(libs.mockk.jvm)
     testImplementation(libs.kotlinx.coroutines.test)

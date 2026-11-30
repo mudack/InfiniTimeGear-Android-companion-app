@@ -1,4 +1,5 @@
-<resources>
+<!-- English is the primary language; other locales may be partial and fall back to it -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name">PineTime Gear Companion App</string>
     <string name="ble_notification_channel_name">BLE connection</string>
     <string name="ble_notification_channel_description">Shows the BLE connection state</string>
@@ -11,8 +12,6 @@
     <string name="ble_notification_cant_resolve_the_device">Can\'t resolve the device</string>
     <string name="ble_notification_unable_to_start_gatt_connection">Unable to start GATT connection</string>
     <string name="device_control_enable_bluetooth">Enable Bluetooth!</string>
-
-    <string name="fab_icon_onboarding_next_description">This is FAB button what opens scan screen</string>
 
     <string name="navigation_no_saved_device_message">No saved device. Please select a device.</string>
     <string name="onboarding_title">Onboarding</string>
@@ -63,16 +62,8 @@
     <string name="alert_title_enable_bluetooth_exception">Enable bluetooth error</string>
     <string name="alert_message_enable_bluetooth_exception">To enable bluetooth app Android OS require the app to have Bluetooth permission, please fix it first</string>
     <string name="text_no_paired_devices">No paired devices</string>
-    <string name="text_no_scanned_devices">No scanned devices</string>
-    <string name="content_description_scan_button_requires_to_fix_issues">Scan button requires to fix issues to be able to work</string>
-    <string name="content_description_scan_button_is_ready_to_start_scanning">Scan button is ready to start scanning</string>
     <string name="alert_title_scan_error">Scan failed</string>
     <string name="alert_message_scan_error">Scan error code: %s</string>
-    <string name="alert_title_issue_exists">There are issues</string>
-    <string name="alert_message_issue_exists">Please fix issues, to make this feature workable!!!</string>
-    <string name="fab_icon_pause_description">This is FAB button what pause bluetooth scanning</string>
-    <string name="scroll_down_chip_content_description_icon">This is button to set list scroll behavior, should it auto-scroll down as it gets new device or no</string>
-    <string name="chip_text_scroll_to_the_end">Scroll\nto the end</string>
     <string name="issue_title_bluetooth_application_registration_failed">Application registration error</string>
     <string name="issue_message_application_registration_failed">The Bluetooth stack rejected application registration (Application Registration Failed). This is usually due to an internal system issue. Restart your Bluetooth adapter.</string>
     <string name="issue_title_bluetooth_internal_error">Bluetooth Error (Internal Error)</string>
@@ -87,7 +78,14 @@
     <string name="issue_message_bluetooth_power_optimized_scan_unsupported">The device\'s Bluetooth controller does not support hardware-level power-optimized scanning. Try switching to a balanced or low-latency scan mode in settings.</string>
     <string name="issue_title_bluetooth_undefined_error">Undefined bluetooth error with code %d</string>
     <string name="issue_message_bluetooth_undefined_error">Undefined error occurs with code %d</string>
-    <string name="onboarding_text">Hello this is my companion app\nfor PineTime watch with my fork of Infinitime/Gear\n\nWelcome</string>
+    <string name="onboarding_header">PineTime Companion</string>
+    <string name="onboarding_subtitle">For PineTime watches running InfiniTime / Gear firmware</string>
+    <string name="onboarding_feature_notifications">Notifications and calls</string>
+    <string name="onboarding_feature_health">Steps, heart rate and battery</string>
+    <string name="onboarding_feature_media">Music, weather and navigation</string>
+    <string name="onboarding_feature_firmware">Firmware updates</string>
+    <string name="onboarding_requirements_hint">Bluetooth and notification access will be required</string>
+    <string name="onboarding_start_button">Get started</string>
     <string name="scan_screen_scan_new_devices">Scan new devices</string>
     <string name="scan_screen_paired_devices">Paired devices</string>
     <string name="error_something_went_wrong">Something went wrong…</string>
@@ -98,4 +96,24 @@
     <string name="reconnecting">Reconnecting</string>
     <string name="status">Status</string>
 
+
+    <string name="issue_reason_bluetooth_off">Needed to find your watch and stay connected</string>
+    <string name="issue_reason_no_hardware">This phone can\'t talk to a PineTime</string>
+    <string name="issue_reason_bluetooth_permission">Lets the app find nearby watches and connect to them</string>
+    <string name="issue_reason_location_permission">Android requires it for Bluetooth scanning</string>
+    <string name="issue_reason_notification_permission">Keeps the watch connection running in the background</string>
+    <string name="issue_reason_scan_failed">The last search couldn\'t run, try again</string>
+
+    <string name="scan_title_find_your_watch">Let\'s find your watch</string>
+    <string name="scan_hint_turn_on_screen">Turn on the PineTime screen so it can be found</string>
+    <string name="scan_status_searching">Searching…</string>
+    <string name="scan_status_finished">Search finished</string>
+    <string name="scan_button_start">Start search</string>
+    <string name="scan_button_stop">Stop search</string>
+    <string name="scan_button_fix_issues_first">Fix the issues above first</string>
+    <string name="scan_group_pinetime">PineTime watches</string>
+    <string name="scan_group_other_devices">Other devices</string>
+    <string name="scan_list_empty_hint">Nothing found yet. Keep the watch close with its screen on</string>
+    <string name="device_label_infinitime" translatable="false">InfiniTime</string>
+    <string name="device_signal_description">Signal strength: %1$d of %2$d</string>
 </resources>

@@ -13,7 +13,6 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import com.mandarinpirate.data.local.ble.gatt.GattBatteryClient
 import com.mandarinpirate.domain.models.BleConnectionState
 import com.mandarinpirate.domain.models.BluetoothDevice
 import com.mandarinpirate.domain.repos.BleConnectionController
@@ -33,9 +32,9 @@ class BleForegroundService : Service() {
 
     @Inject
     lateinit var bleRepository: BleConnectionController
-
-    @Inject
-    lateinit var batteryClient: GattBatteryClient
+//
+//    @Inject
+//    lateinit var batteryClient: GattBatteryClient
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val bleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var isForegroundStarted = false
@@ -46,10 +45,10 @@ class BleForegroundService : Service() {
         bleScope.launch {
             bleRepository.connectionState.collectLatest { connectionState ->
                 if(connectionState is BleConnectionState.Connected) {
-                    batteryClient.subscribeOnPercentageNotification()!!
-                        .collectLatest { batteryPercentage ->
-                           updateNotification(connectionState, batteryPercentage)
-                        }
+//                    batteryClient.subscribeOnPercentageNotification()!!
+//                        .collectLatest { batteryPercentage ->
+//                           updateNotification(connectionState, batteryPercentage)
+//                        }
                 }else updateNotification(connectionState)
             }
         }

@@ -9,6 +9,7 @@ import com.mandarinpirate.domain.ScanStatus
 import com.mandarinpirate.domain.models.BleScanFilter
 import com.mandarinpirate.domain.repos.BleScanDataSource
 import com.mandarinpirate.domain.repos.PreferencesStoreRepo
+import com.mandarinpirate.pinetimegear.Const.PINETIME_DEVICE_NAME
 import com.mandarinpirate.pinetimegear.Const.PINETIME_UUID_SERVICE
 import com.mandarinpirate.pinetimegear.ui.entities.AlertDialogData
 import com.mandarinpirate.pinetimegear.ui.entities.AppIssueType
@@ -63,33 +64,24 @@ class ScanViewModel @Inject constructor(
     fun sendEvent(event: ScanEvent) {
         when (event) {
             is ScanEvent.FirstOnResume -> _uiState.update { it.copy(isItFirstOnResume = false) }
-            is ScanEvent.ScrollDownChipClicked -> _uiState.update {
-                it.copy(
-                    scrollToTheEnd = !it.scrollToTheEnd
-                )
-            }
 
-            is ScanEvent.OnFabPressed -> {
-                when (uiState.value.fabState) {
-                    ScanScreenFabState.ISSUE -> _uiState.update {
-                        it.copy(
-                            alertDialogData = event.issueExistsDialogData
-                        )
-                    }
+            is ScanEvent.ScanButtonPressed -> {
+                when (uiState.value.scanButtonState) {
+                    ScanButtonState.ISSUE -> Unit // the button is disabled while issues exist
 
-                    ScanScreenFabState.READY_FOR_SCANNING -> {
+                    ScanButtonState.READY_FOR_SCANNING -> {
                         startBleScanCollect()
                         _uiState.update {
                             it.copy(
-                                fabState = ScanScreenFabState.IS_SCANNING,
+                                scanButtonState = ScanButtonState.IS_SCANNING,
                                 scannedDevices = emptySet()
                             )
                         }
                     }
 
-                    ScanScreenFabState.IS_SCANNING -> {
+                    ScanButtonState.IS_SCANNING -> {
                         stopBleScanCollect()
-                        _uiState.update { it.copy(fabState = ScanScreenFabState.READY_FOR_SCANNING) }
+                        _uiState.update { it.copy(scanButtonState = ScanButtonState.READY_FOR_SCANNING) }
                     }
                 }
             }
@@ -102,7 +94,7 @@ class ScanViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         issues = newIssues,
-                        fabState = getFabState(
+                        scanButtonState = getScanButtonState(
                             isIssueListEmpty = newIssues.isEmpty()
                         )
                     )
@@ -116,7 +108,7 @@ class ScanViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             issues = newIssues,
-                            fabState = getFabState(newIssues.isEmpty())
+                            scanButtonState = getScanButtonState(newIssues.isEmpty())
                         )
                     }
                 } else {
@@ -125,7 +117,7 @@ class ScanViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 issues = newIssues,
-                                fabState = getFabState(newIssues.isEmpty())
+                                scanButtonState = getScanButtonState(newIssues.isEmpty())
                             )
                         }
                     }
@@ -141,7 +133,7 @@ class ScanViewModel @Inject constructor(
                     it.copy(
                         isBluetoothEnabled = event.isSuccessful,
                         issues = newIssues,
-                        fabState = getFabState(newIssues.isEmpty())
+                        scanButtonState = getScanButtonState(newIssues.isEmpty())
                     )
                 }
             }
@@ -174,7 +166,7 @@ class ScanViewModel @Inject constructor(
                     it.copy(
                         alertDialogData = null,
                         issues = updatedIssues,
-                        fabState = getFabState(updatedIssues.isEmpty()),
+                        scanButtonState = getScanButtonState(updatedIssues.isEmpty()),
                         pairedDevices = updatedPairedDevices
 
                     )
@@ -193,14 +185,15 @@ class ScanViewModel @Inject constructor(
 
             ScanEvent.EnablingBluetoothNoPermissionException -> _uiState.update { state ->
                 state.copy(
-                    fabState = getFabState(state.issues.isEmpty())
+                    scanButtonState = getScanButtonState(state.issues.isEmpty())
                 )
             }
 
             is ScanEvent.OnScanResult -> {
                 val device = BluetoothDeviceUi.fromDomain(event.scannedDevice)
                 _uiState.update {
-                    it.copy(scannedDevices = it.scannedDevices + device)
+                    // remove + add so a repeated advertisement refreshes the RSSI of a known device
+                    it.copy(scannedDevices = it.scannedDevices - device + device)
                 }
             }
 
@@ -208,7 +201,7 @@ class ScanViewModel @Inject constructor(
                 _uiState.update { state ->
                     state.copy(
                         alertDialogData = event.alertDialogData,
-                        fabState = getFabState(state.issues.isEmpty())
+                        scanButtonState = getScanButtonState(state.issues.isEmpty())
                     )
                 }
             }
@@ -235,17 +228,17 @@ class ScanViewModel @Inject constructor(
         }
     }
 
-    private fun getFabState(
+    private fun getScanButtonState(
         isIssueListEmpty: Boolean,
-    ): ScanScreenFabState {
+    ): ScanButtonState {
         val isBleScanning = bleScannerJob != null
         return when {
             !isIssueListEmpty -> {
-                ScanScreenFabState.ISSUE
+                ScanButtonState.ISSUE
             }
 
-            isBleScanning -> ScanScreenFabState.IS_SCANNING
-            else -> ScanScreenFabState.READY_FOR_SCANNING
+            isBleScanning -> ScanButtonState.IS_SCANNING
+            else -> ScanButtonState.READY_FOR_SCANNING
         }
     }
 
@@ -253,10 +246,20 @@ class ScanViewModel @Inject constructor(
         if (bleScannerJob != null) return
 
         bleScannerJob =
-            bleScannerRepo.observeBleScan(listOf(BleScanFilter(stringOfServiceUuid = PINETIME_UUID_SERVICE)))
+            bleScannerRepo.observeBleScan(
+                // Android matches a device if it passes ANY of the filters (OR):
+                // the DFU service UUID or the default InfiniTime advertising name
+                listOf(
+                    BleScanFilter(stringOfServiceUuid = PINETIME_UUID_SERVICE),
+                    BleScanFilter(deviceName = PINETIME_DEVICE_NAME),
+                )
+            )
                 .onEach { value ->
                     when (value) {
                         is ScanStatus.DeviceFound -> sendEvent(ScanEvent.OnScanResult(value.device))
+
+                        ScanStatus.BluetoothIsNotEnabled -> addIssue(AppIssueType.BluetoothIsNotEnabled)
+                        ScanStatus.BluetoothIsNotAvailable -> addIssue(AppIssueType.HardwareIssue.BluetoothIsNotAvailable)
 
                         is ScanStatus.PermissionNotProvided -> addIssuesByPermissionsAndStatus(
                             listOf(value.notProvidedPermission),
@@ -296,7 +299,7 @@ class ScanViewModel @Inject constructor(
 
     private fun stopBleScanning() {
         stopBleScanCollect()
-        _uiState.update { it.copy(fabState = getFabState(uiState.value.issues.isEmpty())) }
+        _uiState.update { it.copy(scanButtonState = getScanButtonState(uiState.value.issues.isEmpty())) }
     }
 
     private fun addIssuesByPermissionsAndStatus(
@@ -319,7 +322,7 @@ class ScanViewModel @Inject constructor(
 
             state.copy(
                 issues = updatedIssues,
-                fabState = getFabState(updatedIssues.isEmpty())
+                scanButtonState = getScanButtonState(updatedIssues.isEmpty())
             )
         }
     }
@@ -330,7 +333,7 @@ class ScanViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 issues = issue,
-                fabState = getFabState(issue.isEmpty())
+                scanButtonState = getScanButtonState(issue.isEmpty())
             )
         }
     }

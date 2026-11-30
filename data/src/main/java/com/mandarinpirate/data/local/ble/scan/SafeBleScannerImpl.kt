@@ -2,6 +2,7 @@ package com.mandarinpirate.data.local.ble.scan
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.BluetoothLeScanner
 import android.bluetooth.le.ScanCallback
@@ -12,14 +13,14 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.annotation.RequiresPermission
 import com.mandarinpirate.data.getPermissionRequiredForBleScan
-import com.mandarinpirate.domain.BleScanController
+import com.mandarinpirate.domain.BleScanner
 import com.mandarinpirate.domain.models.BleScanFilter
 import com.mandarinpirate.domain.models.BluetoothDevice
 
-class SafeBleScanControllerImpl(
+class SafeBleScannerImpl(
     bluetoothManager: BluetoothManager,
     private val context: Context
-) : BleScanController {
+) : BleScanner {
     override var isScanning = false
         private set
     private var scanCallback: ScanCallback? = null
@@ -54,8 +55,15 @@ class SafeBleScanControllerImpl(
                 onScanFailed(errorCode)
             }
         }
-        isScanning = true
-        scanner?.startScan(filters, scanSettings, this.scanCallback)
+        try {
+            scanner?.startScan(filters, scanSettings, this.scanCallback)
+            isScanning = true
+        } catch (e: IllegalStateException) {
+            scanCallback = null
+            // Bluetooth was turned off between the isEnabled check and startScan; anything else is a real bug
+            if (isBluetoothOff()) throw BleScannerException.BluetoothIsNotEnabled()
+            throw e
+        }
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_SCAN)
@@ -64,11 +72,27 @@ class SafeBleScanControllerImpl(
             val callback = checkNotNull(scanCallback) {
                 "Inconsistent State: isScanning is true, but scanCallback is null!"
             }
-            scanner?.stopScan(callback)
-            isScanning = false
-            scanCallback = null
+            try {
+                scanner?.stopScan(callback)
+            } catch (e: IllegalStateException) {
+                // Bluetooth is already off: the system has stopped the scan itself, nothing to stop.
+                // Any other IllegalStateException is unexpected and must not be swallowed.
+                if (!isBluetoothOff()) throw e
+            } finally {
+                isScanning = false
+                scanCallback = null
+            }
         }
     }
+
+    /**
+     * Older Android versions throw IllegalStateException("BT Adapter is not turned ON") from
+     * BluetoothLeScanner.startScan/stopScan when the adapter isn't ON (newer ones just log and return).
+     * The message is not a stable API, so the cause is identified by the adapter state instead.
+     * STATE_TURNING_OFF / STATE_OFF / STATE_TURNING_ON all count as "off" for scanning.
+     */
+    private fun isBluetoothOff(): Boolean =
+        bluetoothAdapter?.state != BluetoothAdapter.STATE_ON
 
     /**
      * its implementation must guarantee that permission are provided or call onPermissionNotProvided
@@ -87,7 +111,8 @@ class SafeBleScanControllerImpl(
             performStartScan(onScanResult = { callbackType, result ->
                 val device = BluetoothDevice(
                     name = result?.device?.name.toString(),
-                    macAddress = result?.device?.address.toString()
+                    macAddress = result?.device?.address.toString(),
+                    rssi = result?.rssi
                 )
                 onScanResult.invoke(callbackType, device)
             }, onScanFailed = onScanFailed, filters.toAndroidScanFilterList())
