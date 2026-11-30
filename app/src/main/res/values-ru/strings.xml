@@ -42,4 +42,90 @@
     <string name="scan_group_other_devices">Другие устройства</string>
     <string name="scan_list_empty_hint">Пока ничего не найдено. Держите часы рядом и не выключайте экран</string>
     <string name="device_signal_description">Сила сигнала: %1$d из %2$d</string>
+
+    <string name="issue_dialog_benefits_title">Что это даст</string>
+    <string name="issue_dialog_btn_allow">Разрешить</string>
+    <string name="issue_dialog_btn_turn_on">Включить</string>
+    <string name="issue_dialog_btn_open_settings">Открыть настройки</string>
+    <string name="issue_dialog_btn_later">Позже</string>
+    <string name="issue_dialog_btn_ok">Понятно</string>
+
+    <string name="issue_dialog_bluetooth_off_title">Включите Bluetooth</string>
+    <string name="issue_dialog_bluetooth_off_message">Часы общаются с телефоном по Bluetooth.</string>
+    <string name="issue_dialog_bluetooth_permission_title">Нужен доступ к Bluetooth</string>
+    <string name="issue_dialog_bluetooth_permission_message">Без него Android не даст приложению видеть устройства рядом.</string>
+    <string name="issue_dialog_location_title">Нужен доступ к местоположению</string>
+    <string name="issue_dialog_location_message">На Android 11 и более ранних версиях поиск по Bluetooth работает только с доступом к местоположению.</string>
+    <string name="issue_dialog_notifications_title">Разрешите уведомления</string>
+    <string name="issue_dialog_notifications_message">Android требует уведомление, чтобы связь с часами работала в фоне.</string>
+    <string name="issue_dialog_no_hardware_title">Этот телефон не подключится к PineTime</string>
+    <string name="issue_dialog_no_hardware_message">В нём нет Bluetooth Low Energy, а часам он нужен.</string>
+
+    <string name="issue_dialog_benefit_find_and_connect">Найти и подключить PineTime</string>
+    <string name="issue_dialog_benefit_stay_connected">Держать связь с часами</string>
+    <string name="issue_dialog_benefit_keep_in_sync">Синхронизировать часы</string>
+    <string name="issue_dialog_benefit_search_nearby">Искать часы поблизости</string>
+    <string name="issue_dialog_benefit_location_not_used">Местоположение ни для чего другого не используется</string>
+    <string name="issue_dialog_benefit_background_connection">Связь не рвётся, когда приложение закрыто</string>
+    <string name="issue_dialog_benefit_status_visible">Видно статус связи и заряд часов</string>
+
+    <string name="issue_dialog_settings_path_nearby_devices">Настройки → Приложения → %1$s → Разрешения → Устройства поблизости</string>
+    <string name="issue_dialog_settings_path_location">Настройки → Приложения → %1$s → Разрешения → Местоположение</string>
+    <string name="issue_dialog_settings_path_notifications">Настройки → Приложения → %1$s → Уведомления</string>
+
+    <string name="dialog_cancel">Отмена</string>
+
+    <string name="watch_title">Часы</string>
+    <string name="watch_more_options">Ещё</string>
+    <string name="watch_menu_rename">Переименовать</string>
+    <string name="watch_menu_connect">Подключить</string>
+    <string name="watch_menu_disconnect">Отключить</string>
+    <string name="watch_status_connected">Подключено</string>
+    <string name="watch_status_connecting">Подключение…</string>
+    <string name="watch_status_reconnecting">Переподключение…</string>
+    <string name="watch_status_waiting_bluetooth">Ждём Bluetooth</string>
+    <string name="watch_status_error">Не удалось подключиться</string>
+    <string name="watch_status_disconnected">Отключено</string>
+    <string name="watch_status_disconnected_last_seen">Отключено · были на связи в %1$s</string>
+    <string name="watch_btn_connect">Подключить</string>
+    <string name="watch_btn_cancel">Отменить</string>
+    <string name="watch_btn_turn_on_bluetooth">Включить Bluetooth</string>
+
+    <string name="battery_value">%1$d %%</string>
+    <string name="battery_no_data">Нет данных</string>
+    <string name="battery_caption">Заряд</string>
+    <string name="battery_caption_updated_just_now">Заряд · обновлено только что</string>
+    <string name="battery_caption_updated_minutes_ago">Заряд · обновлено %1$d мин назад</string>
+    <string name="battery_caption_at">Заряд · на %1$s</string>
+
+    <string name="today_title">Сегодня</string>
+    <string name="today_steps_label">шагов</string>
+    <string name="today_distance_label">дистанция</string>
+    <string name="today_distance_value">%1$s км</string>
+
+    <string name="action_find_watch">Найти часы</string>
+    <string name="action_charts">Графики</string>
+    <string name="action_settings">Настройки</string>
+
+    <string name="about_title">Об устройстве</string>
+    <string name="about_model">Модель</string>
+    <string name="about_firmware">Прошивка</string>
+    <string name="about_hardware">Железо</string>
+    <string name="about_mac">MAC-адрес</string>
+    <string name="about_mac_show">Показать MAC-адрес</string>
+    <string name="about_mac_hide">Скрыть MAC-адрес</string>
+    <string name="about_install_firmware">Установить прошивку</string>
+    <string name="mac_copied">Скопировано</string>
+
+    <string name="watch_remove">Удалить часы</string>
+    <string name="remove_dialog_title">Удалить %1$s?</string>
+    <string name="remove_dialog_delete_history">Удалить также историю данных</string>
+    <string name="remove_dialog_confirm">Удалить</string>
+    <string name="rename_dialog_title">Переименовать часы</string>
+    <string name="rename_dialog_hint">Имя в приложении</string>
+    <string name="rename_dialog_save">Сохранить</string>
+
+    <string name="find_watch_vibrating">Часы вибрируют…</string>
+    <string name="find_watch_found">Нашёл</string>
+    <string name="navigation_no_saved_device_message">Нет сохранённых часов. Выберите часы.</string>
 </resources>

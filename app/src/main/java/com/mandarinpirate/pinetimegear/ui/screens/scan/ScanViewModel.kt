@@ -139,7 +139,8 @@ class ScanViewModel @Inject constructor(
             }
 
             is ScanEvent.DismissAlertDialog -> _uiState.update { it.copy(alertDialogData = null) }
-            is ScanEvent.ShowUpAlertDialog -> _uiState.update { it.copy(alertDialogData = event.alertDialogData) }
+            is ScanEvent.OpenIssueDialog -> _uiState.update { it.copy(openedIssueDialog = event.issue) }
+            is ScanEvent.DismissIssueDialog -> _uiState.update { it.copy(openedIssueDialog = null) }
 
             is ScanEvent.OnGrantedPermissions -> {
 
@@ -184,7 +185,12 @@ class ScanViewModel @Inject constructor(
             )
 
             ScanEvent.EnablingBluetoothNoPermissionException -> _uiState.update { state ->
+                // Android won't turn Bluetooth on without the Bluetooth permission:
+                // switch the open dialog to that permission so the user can fix it first
+                val bluetoothPermissionIssue =
+                    state.issues.firstOrNull { it is AppIssueType.Permissions.Bluetooth }
                 state.copy(
+                    openedIssueDialog = bluetoothPermissionIssue ?: state.openedIssueDialog,
                     scanButtonState = getScanButtonState(state.issues.isEmpty())
                 )
             }

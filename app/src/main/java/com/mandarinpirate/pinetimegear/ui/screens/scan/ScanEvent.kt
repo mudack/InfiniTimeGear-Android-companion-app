@@ -2,6 +2,7 @@ package com.mandarinpirate.pinetimegear.ui.screens.scan
 
 import com.mandarinpirate.domain.models.BluetoothDevice
 import com.mandarinpirate.pinetimegear.ui.entities.AlertDialogData
+import com.mandarinpirate.pinetimegear.ui.entities.AppIssueType
 import com.mandarinpirate.pinetimegear.ui.entities.BluetoothDeviceUi
 
 sealed interface ScanEvent {
@@ -15,7 +16,8 @@ sealed interface ScanEvent {
     data class OnDeniedPermissions(val deniedPermission: List<String>): ScanEvent //send when app tried to get prem access but it was denied by user
 
     data class OnNotGrantedPermissions(val notGrantedPermission: List<String>): ScanEvent //send when app have spotted that perm is not granted
-    data class ShowUpAlertDialog(val alertDialogData: AlertDialogData) : ScanEvent
+    data class OpenIssueDialog(val issue: AppIssueType) : ScanEvent
+    data object DismissIssueDialog : ScanEvent
     data class TryToEnableBluetooth(val isSuccessful: Boolean): ScanEvent
     data class InitBluetoothAvailability(
         val isBluetoothAvailable: Boolean,

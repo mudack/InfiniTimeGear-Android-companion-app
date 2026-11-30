@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="issue_alert_dialog_default_width">270dp</dimen>
-    <dimen name="issue_alert_dialog_default_content_padding">10dp</dimen>
-    <dimen name="fab_icon_size">24dp</dimen>
     <dimen name="ble_devices_list_space_between_items">8dp</dimen>
     <dimen name="onboarding_horizontal_padding">24dp</dimen>
     <dimen name="onboarding_vertical_padding">16dp</dimen>
@@ -39,4 +36,48 @@
     <dimen name="signal_bar_width">4dp</dimen>
     <dimen name="signal_bar_min_height">6dp</dimen>
     <dimen name="signal_bar_space_between">2dp</dimen>
+
+    <dimen name="issue_dialog_padding">24dp</dimen>
+    <dimen name="issue_dialog_corner_radius">28dp</dimen>
+    <dimen name="issue_dialog_max_width">420dp</dimen>
+    <dimen name="issue_dialog_blur_radius">24dp</dimen>
+    <dimen name="issue_dialog_icon_circle_size">56dp</dimen>
+    <dimen name="issue_dialog_icon_size">28dp</dimen>
+    <dimen name="issue_dialog_space_small">8dp</dimen>
+    <dimen name="issue_dialog_space_large">16dp</dimen>
+    <dimen name="issue_dialog_benefits_corner_radius">16dp</dimen>
+    <dimen name="issue_dialog_benefits_padding">16dp</dimen>
+    <dimen name="issue_dialog_benefit_icon_size">18dp</dimen>
+    <dimen name="issue_dialog_button_height">48dp</dimen>
+    <dimen name="issue_dialog_progress_size">20dp</dimen>
+    <dimen name="issue_dialog_progress_stroke">2dp</dimen>
+
+    <dimen name="watch_screen_horizontal_padding">24dp</dimen>
+    <dimen name="watch_top_bar_height">64dp</dimen>
+    <dimen name="watch_space_between_cards">16dp</dimen>
+    <dimen name="watch_space_between_tiles">12dp</dimen>
+    <dimen name="watch_space_tiny">4dp</dimen>
+    <dimen name="watch_space_small">8dp</dimen>
+    <dimen name="watch_space_medium">16dp</dimen>
+    <dimen name="watch_space_large">24dp</dimen>
+    <dimen name="watch_card_corner_radius">28dp</dimen>
+    <dimen name="watch_card_padding">20dp</dimen>
+    <dimen name="watch_tile_corner_radius">20dp</dimen>
+    <dimen name="watch_avatar_size">56dp</dimen>
+    <dimen name="watch_avatar_corner_radius">16dp</dimen>
+    <dimen name="watch_avatar_icon_size">32dp</dimen>
+    <dimen name="watch_status_dot_size">8dp</dimen>
+    <dimen name="watch_button_height">48dp</dimen>
+    <dimen name="watch_button_icon_size">18dp</dimen>
+    <dimen name="watch_button_progress_size">18dp</dimen>
+    <dimen name="watch_button_progress_stroke">2dp</dimen>
+    <dimen name="battery_card_min_height">88dp</dimen>
+    <dimen name="battery_icon_width">18dp</dimen>
+    <dimen name="battery_icon_height">32dp</dimen>
+    <dimen name="activity_ring_size">88dp</dimen>
+    <dimen name="activity_ring_thickness">8dp</dimen>
+    <dimen name="quick_action_height">72dp</dimen>
+    <dimen name="quick_action_icon_size">24dp</dimen>
+    <dimen name="about_row_height">56dp</dimen>
+    <dimen name="find_watch_pulse_size">160dp</dimen>
 </resources>

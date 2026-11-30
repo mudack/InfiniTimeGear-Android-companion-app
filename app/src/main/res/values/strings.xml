@@ -11,9 +11,8 @@
     <string name="ble_notification_reconnecting">Reconnecting to device…</string>
     <string name="ble_notification_cant_resolve_the_device">Can\'t resolve the device</string>
     <string name="ble_notification_unable_to_start_gatt_connection">Unable to start GATT connection</string>
-    <string name="device_control_enable_bluetooth">Enable Bluetooth!</string>
 
-    <string name="navigation_no_saved_device_message">No saved device. Please select a device.</string>
+    <string name="navigation_no_saved_device_message">No saved watch. Please select a watch.</string>
     <string name="onboarding_title">Onboarding</string>
     <string name="onboarding_continue_button">Continue</string>
     <string name="main_menu_title">Main menu</string>
@@ -28,42 +27,12 @@
     <string name="issue_ble_is_not_supported">BLE isn\'t supported by device</string>
     <string name="issue_enable_bluetooth">Enable bluetooth</string>
     <string name="issue_title_bluetooth_permission_is_not_granted">Permission for bluetooth is not granted</string>
-    <string name="issue_btn_text_provide_permission">Provide Permission</string>
     <string name="issue_title_location_permission_is_not_granted">Location permission</string>
-    <string name="issue_title_notification_permission_is_not_granted">Notification permission</string>
-
-    <string name="alert_title_bluetooth_is_not_supported">!Bluetooth!</string>
-    <string name="alert_message_bluetooth_is_not_supported">Your device doesn\'t support bluetooth, so you can\'t use this app\nIf there is a mistake please contact us /ContactData/</string>
-    <string name="alert_message_ble_is_not_supported">Your device doesn\'t support BLE, so you can\'t use this app\nIf there is a mistake please contact us /ContactData/</string><!--todo provide contact data-->
-    <string name="alert_title_ble_is_not_supported">!Bluetooth low energy!</string>
-    <string name="alert_title_require_to_enable_bluetooth">Enable Bluetooth</string>
-    <string name="alert_message_require_to_enable_bluetooth">This app require bluetooth to be enabled</string>
-    <string name="alert_btn_require_to_enable_bluetooth">Enable</string>
-    <string name="alert_message_bluetooth_permission_is_not_granted">This app require bluetooth permission to be granted</string>
-    <string name="alert_title_location_permission_is_not_granted">Permission for location is not granted</string>
-    <string name="alert_message_location_permission_is_not_granted">This app require location permission to be granted for android 11 and lower so the app is able for bluetooth scanning</string>
-
-    <string name="alert_title_notification_permission_is_not_granted">Permission for notification is not granted</string>
-    <string name="alert_message_notification_permission_is_not_granted">This app require notification permission to be granted for android 8 and higher so the app is able to start background service and keep ble connection</string>
-
-    <string name="alert_title_bluetooth_permission_denied">Bluetooth permission denied</string>
-    <string name="alert_message_bluetooth_permission_denied">To provide permission press the button open setting and allow permission \"Nearby devices\"</string> <!--todo make new string for android lower then 30-->
-    <string name="alert_btn_bluetooth_permission_denied">Open Settings</string>
+    <string name="issue_title_notification_permission_is_not_granted">Notification permission</string><!--todo provide contact data--> <!--todo make new string for android lower then 30-->
     <string name="issue_title_bluetooth_permission_denied">Bluetooth permission denied</string>
     <string name="issue_title_location_permission_denied">Location permission denied</string>
     <string name="issue_title_notification_permission_denied">Notification permission denied</string>
-
-    <string name="alert_title_location_permission_denied">Location permission denied</string>
-    <string name="alert_message_location_permission_denied">To provide permission press the button open setting and allow permission \"Location\"</string>
-
-    <string name="alert_title_notification_permission_denied">Notification permission denied</string>
-    <string name="alert_message_notification_permission_denied">To provide permission press the button open setting and enable \"Notifications\"</string>
-
-    <string name="alert_title_enable_bluetooth_exception">Enable bluetooth error</string>
-    <string name="alert_message_enable_bluetooth_exception">To enable bluetooth app Android OS require the app to have Bluetooth permission, please fix it first</string>
     <string name="text_no_paired_devices">No paired devices</string>
-    <string name="alert_title_scan_error">Scan failed</string>
-    <string name="alert_message_scan_error">Scan error code: %s</string>
     <string name="issue_title_bluetooth_application_registration_failed">Application registration error</string>
     <string name="issue_message_application_registration_failed">The Bluetooth stack rejected application registration (Application Registration Failed). This is usually due to an internal system issue. Restart your Bluetooth adapter.</string>
     <string name="issue_title_bluetooth_internal_error">Bluetooth Error (Internal Error)</string>
@@ -88,13 +57,6 @@
     <string name="onboarding_start_button">Get started</string>
     <string name="scan_screen_scan_new_devices">Scan new devices</string>
     <string name="scan_screen_paired_devices">Paired devices</string>
-    <string name="error_something_went_wrong">Something went wrong…</string>
-    <string name="connect">Connect</string>
-    <string name="enable_bluetooth">Enable bluetooth</string>
-    <string name="disconnect">Disconnect</string>
-    <string name="connecting">Connecting</string>
-    <string name="reconnecting">Reconnecting</string>
-    <string name="status">Status</string>
 
 
     <string name="issue_reason_bluetooth_off">Needed to find your watch and stay connected</string>
@@ -116,4 +78,91 @@
     <string name="scan_list_empty_hint">Nothing found yet. Keep the watch close with its screen on</string>
     <string name="device_label_infinitime" translatable="false">InfiniTime</string>
     <string name="device_signal_description">Signal strength: %1$d of %2$d</string>
+
+    <string name="issue_dialog_benefits_title">What you get</string>
+    <string name="issue_dialog_btn_allow">Allow</string>
+    <string name="issue_dialog_btn_turn_on">Turn on</string>
+    <string name="issue_dialog_btn_open_settings">Open settings</string>
+    <string name="issue_dialog_btn_later">Later</string>
+    <string name="issue_dialog_btn_ok">OK</string>
+
+    <string name="issue_dialog_bluetooth_off_title">Turn on Bluetooth</string>
+    <string name="issue_dialog_bluetooth_off_message">Your watch talks to the phone over Bluetooth.</string>
+    <string name="issue_dialog_bluetooth_permission_title">Bluetooth access needed</string>
+    <string name="issue_dialog_bluetooth_permission_message">Without it Android won\'t let the app see devices nearby.</string>
+    <string name="issue_dialog_location_title">Location access needed</string>
+    <string name="issue_dialog_location_message">On Android 11 and earlier, Bluetooth search only works with location access.</string>
+    <string name="issue_dialog_notifications_title">Allow notifications</string>
+    <string name="issue_dialog_notifications_message">Android needs a notification to keep the watch connection running in the background.</string>
+    <string name="issue_dialog_no_hardware_title">This phone can\'t connect to PineTime</string>
+    <string name="issue_dialog_no_hardware_message">It has no Bluetooth Low Energy, which the watch needs.</string>
+
+    <string name="issue_dialog_benefit_find_and_connect">Find and connect your PineTime</string>
+    <string name="issue_dialog_benefit_stay_connected">Stay connected to the watch</string>
+    <string name="issue_dialog_benefit_keep_in_sync">Keep the watch in sync</string>
+    <string name="issue_dialog_benefit_search_nearby">Search for watches nearby</string>
+    <string name="issue_dialog_benefit_location_not_used">Your location isn\'t used for anything else</string>
+    <string name="issue_dialog_benefit_background_connection">Connection stays on when the app is closed</string>
+    <string name="issue_dialog_benefit_status_visible">See connection and battery status</string>
+
+    <string name="issue_dialog_settings_path_nearby_devices">Settings → Apps → %1$s → Permissions → Nearby devices</string>
+    <string name="issue_dialog_settings_path_location">Settings → Apps → %1$s → Permissions → Location</string>
+    <string name="issue_dialog_settings_path_notifications">Settings → Apps → %1$s → Notifications</string>
+
+    <string name="value_unknown" translatable="false">—</string>
+    <string name="dialog_cancel">Cancel</string>
+
+    <string name="watch_title">Watch</string>
+    <string name="watch_more_options">More options</string>
+    <string name="watch_menu_rename">Rename</string>
+    <string name="watch_menu_connect">Connect</string>
+    <string name="watch_menu_disconnect">Disconnect</string>
+    <string name="watch_status_connected">Connected</string>
+    <string name="watch_status_connecting">Connecting…</string>
+    <string name="watch_status_reconnecting">Reconnecting…</string>
+    <string name="watch_status_waiting_bluetooth">Waiting for Bluetooth</string>
+    <string name="watch_status_error">Couldn\'t connect</string>
+    <string name="watch_status_disconnected">Disconnected</string>
+    <string name="watch_status_disconnected_last_seen">Disconnected · last seen at %1$s</string>
+    <string name="watch_btn_connect">Connect</string>
+    <string name="watch_btn_cancel">Cancel</string>
+    <string name="watch_btn_turn_on_bluetooth">Turn on Bluetooth</string>
+
+    <string name="battery_value">%1$d%%</string>
+    <string name="battery_no_data">No data</string>
+    <string name="battery_caption">Battery</string>
+    <string name="battery_caption_updated_just_now">Battery · updated just now</string>
+    <string name="battery_caption_updated_minutes_ago">Battery · updated %1$d min ago</string>
+    <string name="battery_caption_at">Battery · at %1$s</string>
+
+    <string name="today_title">Today</string>
+    <string name="today_steps_label">steps</string>
+    <string name="today_distance_label">distance</string>
+    <string name="today_distance_value">%1$s km</string>
+
+    <string name="action_find_watch">Find watch</string>
+    <string name="action_charts">Charts</string>
+    <string name="action_settings">Settings</string>
+
+    <string name="about_title">About device</string>
+    <string name="about_model">Model</string>
+    <string name="about_model_value" translatable="false">PineTime</string>
+    <string name="about_firmware">Firmware</string>
+    <string name="about_hardware">Hardware</string>
+    <string name="about_mac">MAC address</string>
+    <string name="about_mac_show">Show MAC address</string>
+    <string name="about_mac_hide">Hide MAC address</string>
+    <string name="about_install_firmware">Install firmware</string>
+    <string name="mac_copied">Copied</string>
+
+    <string name="watch_remove">Remove watch</string>
+    <string name="remove_dialog_title">Remove %1$s?</string>
+    <string name="remove_dialog_delete_history">Also delete data history</string>
+    <string name="remove_dialog_confirm">Remove</string>
+    <string name="rename_dialog_title">Rename watch</string>
+    <string name="rename_dialog_hint">Name in the app</string>
+    <string name="rename_dialog_save">Save</string>
+
+    <string name="find_watch_vibrating">The watch is vibrating…</string>
+    <string name="find_watch_found">Found it</string>
 </resources>

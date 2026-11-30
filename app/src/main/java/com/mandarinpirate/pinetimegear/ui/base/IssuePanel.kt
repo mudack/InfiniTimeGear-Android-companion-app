@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -48,15 +46,9 @@ import com.mandarinpirate.pinetimegear.ui.entities.AppIssueType
 import com.mandarinpirate.pinetimegear.ui.entities.IssueLevel
 import com.mandarinpirate.pinetimegear.ui.entities.IssueMessageUI
 import com.mandarinpirate.pinetimegear.ui.entities.IssuePermissionStatus
-import com.mandarinpirate.pinetimegear.ui.theme.OnWarmContainerDark
-import com.mandarinpirate.pinetimegear.ui.theme.OnWarmContainerLight
+import com.mandarinpirate.pinetimegear.ui.theme.IssueColors
 import com.mandarinpirate.pinetimegear.ui.theme.PineTimeGearCompanionAppTheme
-import com.mandarinpirate.pinetimegear.ui.theme.SuccessDark
-import com.mandarinpirate.pinetimegear.ui.theme.SuccessLight
-import com.mandarinpirate.pinetimegear.ui.theme.WarmAccentDark
-import com.mandarinpirate.pinetimegear.ui.theme.WarmAccentLight
-import com.mandarinpirate.pinetimegear.ui.theme.WarmContainerDark
-import com.mandarinpirate.pinetimegear.ui.theme.WarmContainerLight
+import com.mandarinpirate.pinetimegear.ui.theme.issueColors
 import kotlinx.coroutines.delay
 import kotlin.reflect.KClass
 
@@ -65,21 +57,6 @@ private const val FIXED_ROW_VISIBLE_MS = 700L
 
 /** Rough duration of the default exit animations, used to clean up after the panel is gone */
 private const val PANEL_EXIT_ANIMATION_MS = 400L
-
-private class IssuePanelColors(
-    val container: Color,
-    val content: Color,
-    val accent: Color,
-    val success: Color,
-)
-
-@Composable
-private fun issuePanelColors(): IssuePanelColors =
-    if (isSystemInDarkTheme()) {
-        IssuePanelColors(WarmContainerDark, OnWarmContainerDark, WarmAccentDark, SuccessDark)
-    } else {
-        IssuePanelColors(WarmContainerLight, OnWarmContainerLight, WarmAccentLight, SuccessLight)
-    }
 
 private data class IssueRowState(val issue: IssueMessageUI, val isFixed: Boolean)
 
@@ -133,7 +110,7 @@ fun IssuePanel(
         }
     }
 
-    val colors = issuePanelColors()
+    val colors = issueColors()
     AnimatedVisibility(
         modifier = modifier,
         visible = isPanelVisible,
@@ -177,7 +154,7 @@ fun IssuePanel(
 private fun AnimatedIssueRow(
     row: IssueRowState,
     animateIn: Boolean,
-    colors: IssuePanelColors,
+    colors: IssueColors,
     onButtonClick: () -> Unit,
     onCollapsed: () -> Unit,
 ) {
@@ -209,7 +186,7 @@ private fun AnimatedIssueRow(
 private fun IssueRow(
     issue: IssueMessageUI,
     isFixed: Boolean,
-    colors: IssuePanelColors,
+    colors: IssueColors,
     onButtonClick: () -> Unit,
 ) {
     Row(

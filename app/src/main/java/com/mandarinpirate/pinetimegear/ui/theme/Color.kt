@@ -20,3 +20,6 @@ val WarmAccentDark = Color(0xFFFFB95C)
 
 val SuccessLight = Color(0xFF2E7D32)
 val SuccessDark = Color(0xFF81C784)
+
+val YellowLight = Color(0xFFB08A00)
+val YellowDark = Color(0xFFFFD54F)

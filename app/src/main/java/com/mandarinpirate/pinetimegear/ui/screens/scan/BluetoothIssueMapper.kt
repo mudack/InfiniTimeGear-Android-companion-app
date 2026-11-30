@@ -1,140 +1,143 @@
 package com.mandarinpirate.pinetimegear.ui.screens.scan
 
-import android.content.Context
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.mandarinpirate.pinetimegear.R
-import com.mandarinpirate.pinetimegear.ui.entities.AlertDialogData
 import com.mandarinpirate.pinetimegear.ui.entities.AppIssueType
+import com.mandarinpirate.pinetimegear.ui.entities.IssueDialogContent
 import com.mandarinpirate.pinetimegear.ui.entities.IssueMessageUI
 import com.mandarinpirate.pinetimegear.ui.entities.IssuePermissionStatus
 
-fun mapIssueToAlertDialogData(
-    context: Context,
-    issueType: AppIssueType,
-    btnOnClick: ()->Unit
-): AlertDialogData = when (issueType) {
-    AppIssueType.BluetoothIsNotEnabled -> AlertDialogData(
-        title = context.getString(R.string.alert_title_require_to_enable_bluetooth),
-        message = context.getString(R.string.alert_message_require_to_enable_bluetooth),
-        btnText = context.getString(R.string.alert_btn_require_to_enable_bluetooth),
-        btnOnClick = btnOnClick
+/**
+ * Dialog texts for an issue. The title says what to do, not what is broken.
+ * For a DENIED permission Android won't show the request again, so the main button
+ * opens app settings and the dialog shows where to switch the access on.
+ */
+@Composable
+fun mapIssueToDialogContent(issueType: AppIssueType): IssueDialogContent {
+    val later = stringResource(R.string.issue_dialog_btn_later)
+    val allow = stringResource(R.string.issue_dialog_btn_allow)
+    val openSettings = stringResource(R.string.issue_dialog_btn_open_settings)
+    val ok = stringResource(R.string.issue_dialog_btn_ok)
+    val appName = stringResource(R.string.app_name)
+
+    @Composable
+    fun permission(
+        status: IssuePermissionStatus,
+        @DrawableRes icon: Int,
+        @StringRes title: Int,
+        @StringRes message: Int,
+        @StringRes benefit1: Int,
+        @StringRes benefit2: Int,
+        @StringRes settingsPath: Int,
+    ) = IssueDialogContent(
+        icon = icon,
+        title = stringResource(title),
+        message = stringResource(message),
+        benefits = listOf(stringResource(benefit1), stringResource(benefit2)),
+        primaryButton = if (status == IssuePermissionStatus.DENIED) openSettings else allow,
+        laterButton = later,
+        settingsPath = if (status == IssuePermissionStatus.DENIED) stringResource(settingsPath, appName) else null,
     )
 
-    AppIssueType.HardwareIssue.BLEIsNotAvailable -> AlertDialogData(
-        title = context.getString(R.string.alert_title_ble_is_not_supported),
-        message = context.getString(R.string.alert_message_ble_is_not_supported),
-        btnText = context.getString(android.R.string.ok),
-        btnOnClick = btnOnClick
+    @Composable
+    fun scanIssue(@StringRes title: Int, @StringRes message: Int, errorCode: Int? = null) = IssueDialogContent(
+        icon = R.drawable.ic_warning,
+        title = if (errorCode == null) stringResource(title) else stringResource(title, errorCode),
+        message = if (errorCode == null) stringResource(message) else stringResource(message, errorCode),
+        benefits = emptyList(),
+        primaryButton = ok,
+        laterButton = null,
     )
 
-    AppIssueType.HardwareIssue.BluetoothIsNotAvailable -> AlertDialogData(
-        title = context.getString(R.string.alert_title_bluetooth_is_not_supported),
-        message = context.getString(R.string.alert_message_bluetooth_is_not_supported),
-        btnText = context.getString(android.R.string.ok),
-        btnOnClick = btnOnClick
-    )
-
-    is AppIssueType.Permissions.Bluetooth -> when (issueType.status) {
-        IssuePermissionStatus.NOT_GRANTED -> AlertDialogData(
-            title = context.getString(R.string.issue_title_bluetooth_permission_is_not_granted),
-            message = context.getString(R.string.alert_message_bluetooth_permission_is_not_granted),
-            btnText = context.getString(R.string.issue_btn_text_provide_permission),
-            btnOnClick = btnOnClick
+    return when (issueType) {
+        AppIssueType.BluetoothIsNotEnabled -> IssueDialogContent(
+            icon = R.drawable.ic_bluetooth_disabled,
+            title = stringResource(R.string.issue_dialog_bluetooth_off_title),
+            message = stringResource(R.string.issue_dialog_bluetooth_off_message),
+            benefits = listOf(
+                stringResource(R.string.issue_dialog_benefit_find_and_connect),
+                stringResource(R.string.issue_dialog_benefit_keep_in_sync),
+            ),
+            primaryButton = stringResource(R.string.issue_dialog_btn_turn_on),
+            laterButton = later,
         )
 
-        IssuePermissionStatus.DENIED -> AlertDialogData(
-            title = context.getString(R.string.alert_title_bluetooth_permission_denied),
-            message = context.getString(R.string.alert_message_bluetooth_permission_denied),
-            btnText = context.getString(R.string.alert_btn_bluetooth_permission_denied),
-            btnOnClick = btnOnClick
-        )
-    }
-
-    is AppIssueType.Permissions.FineLocation -> when (issueType.status) {
-        IssuePermissionStatus.NOT_GRANTED -> AlertDialogData(
-            title = context.getString(R.string.alert_title_location_permission_is_not_granted),
-            message = context.getString(R.string.alert_message_location_permission_is_not_granted),
-            btnText = context.getString(R.string.issue_btn_text_provide_permission),
-            btnOnClick = btnOnClick
+        is AppIssueType.Permissions.Bluetooth -> permission(
+            status = issueType.status,
+            icon = R.drawable.ic_bluetooth,
+            title = R.string.issue_dialog_bluetooth_permission_title,
+            message = R.string.issue_dialog_bluetooth_permission_message,
+            benefit1 = R.string.issue_dialog_benefit_find_and_connect,
+            benefit2 = R.string.issue_dialog_benefit_stay_connected,
+            settingsPath = R.string.issue_dialog_settings_path_nearby_devices,
         )
 
-        IssuePermissionStatus.DENIED -> AlertDialogData(
-            title = context.getString(R.string.alert_title_location_permission_denied),
-            message = context.getString(R.string.alert_message_location_permission_denied),
-            btnText = context.getString(R.string.alert_btn_bluetooth_permission_denied),
-            btnOnClick = btnOnClick
+        is AppIssueType.Permissions.FineLocation -> permission(
+            status = issueType.status,
+            icon = R.drawable.ic_location,
+            title = R.string.issue_dialog_location_title,
+            message = R.string.issue_dialog_location_message,
+            benefit1 = R.string.issue_dialog_benefit_search_nearby,
+            benefit2 = R.string.issue_dialog_benefit_location_not_used,
+            settingsPath = R.string.issue_dialog_settings_path_location,
         )
-    }
 
-    AppIssueType.BluetoothScanIssue.ApplicationRegistrationFailed -> AlertDialogData(
-        title = context.getString(R.string.issue_title_bluetooth_application_registration_failed),
-        message = context.getString(R.string.issue_message_application_registration_failed),
-        btnText = context.getString(android.R.string.ok),
-        btnOnClick = btnOnClick
-    )
+        is AppIssueType.Permissions.PostNotification -> permission(
+            status = issueType.status,
+            icon = R.drawable.ic_notifications,
+            title = R.string.issue_dialog_notifications_title,
+            message = R.string.issue_dialog_notifications_message,
+            benefit1 = R.string.issue_dialog_benefit_background_connection,
+            benefit2 = R.string.issue_dialog_benefit_status_visible,
+            settingsPath = R.string.issue_dialog_settings_path_notifications,
+        )
 
-    AppIssueType.BluetoothScanIssue.InternalError -> AlertDialogData(
-        title = context.getString(R.string.issue_title_bluetooth_internal_error),
-        message = context.getString(R.string.issue_message_bluetooth_internal_error),
-        btnText = context.getString(android.R.string.ok),
-        btnOnClick = btnOnClick
-    )
+        is AppIssueType.HardwareIssue -> IssueDialogContent(
+            icon = R.drawable.ic_bluetooth_disabled,
+            title = stringResource(R.string.issue_dialog_no_hardware_title),
+            message = stringResource(R.string.issue_dialog_no_hardware_message),
+            benefits = emptyList(),
+            primaryButton = ok,
+            laterButton = null,
+        )
 
-    AppIssueType.BluetoothScanIssue.OutOfHardwareResources -> AlertDialogData(
-        title = context.getString(R.string.issue_title_bluetooth_out_of_hardware_resources),
-        message = context.getString(R.string.issue_message_bluetooth_out_of_hardware_resources),
-        btnText = context.getString(android.R.string.ok),
-        btnOnClick = btnOnClick
-    )
+        AppIssueType.BluetoothScanIssue.ApplicationRegistrationFailed -> scanIssue(
+            R.string.issue_title_bluetooth_application_registration_failed,
+            R.string.issue_message_application_registration_failed
+        )
 
-    AppIssueType.BluetoothScanIssue.ScanWithSameSettingsIsAlreadyStarted -> AlertDialogData(
-        title = context.getString(R.string.issue_title_bluetooth_scan_with_same_settings_is_already_started),
-        message = context.getString(R.string.issue_message_bluetooth_scan_with_same_settings_is_already_started),
-        btnText = context.getString(android.R.string.ok),
-        btnOnClick = btnOnClick
-    )
+        AppIssueType.BluetoothScanIssue.InternalError -> scanIssue(
+            R.string.issue_title_bluetooth_internal_error,
+            R.string.issue_message_bluetooth_internal_error
+        )
 
-    AppIssueType.BluetoothScanIssue.ThisAppTriesScanToFrequently -> AlertDialogData(
-        title = context.getString(R.string.issue_title_bluetooth_this_app_tries_scan_to_frequently),
-        message = context.getString(R.string.issue_message_bluetooth_this_app_tries_scan_to_frequently),
-        btnText = context.getString(android.R.string.ok),
-        btnOnClick = btnOnClick
-    )
+        AppIssueType.BluetoothScanIssue.OutOfHardwareResources -> scanIssue(
+            R.string.issue_title_bluetooth_out_of_hardware_resources,
+            R.string.issue_message_bluetooth_out_of_hardware_resources
+        )
 
-    AppIssueType.BluetoothScanIssue.PowerOptimizedScanUnsupported -> AlertDialogData(
-        title = context.getString(R.string.issue_title_bluetooth_power_optimized_scan_unsupported),
-        message = context.getString(R.string.issue_message_bluetooth_power_optimized_scan_unsupported),
-        btnText = context.getString(android.R.string.ok),
-        btnOnClick = btnOnClick
-    )
+        AppIssueType.BluetoothScanIssue.ScanWithSameSettingsIsAlreadyStarted -> scanIssue(
+            R.string.issue_title_bluetooth_scan_with_same_settings_is_already_started,
+            R.string.issue_message_bluetooth_scan_with_same_settings_is_already_started
+        )
 
-    is AppIssueType.BluetoothScanIssue.UndefinedError -> AlertDialogData(
-        title = context.getString(
+        AppIssueType.BluetoothScanIssue.ThisAppTriesScanToFrequently -> scanIssue(
+            R.string.issue_title_bluetooth_this_app_tries_scan_to_frequently,
+            R.string.issue_message_bluetooth_this_app_tries_scan_to_frequently
+        )
+
+        AppIssueType.BluetoothScanIssue.PowerOptimizedScanUnsupported -> scanIssue(
+            R.string.issue_title_bluetooth_power_optimized_scan_unsupported,
+            R.string.issue_message_bluetooth_power_optimized_scan_unsupported
+        )
+
+        is AppIssueType.BluetoothScanIssue.UndefinedError -> scanIssue(
             R.string.issue_title_bluetooth_undefined_error,
-            issueType.errorCode
-        ),
-        message = context.getString(
             R.string.issue_message_bluetooth_undefined_error,
-            issueType.errorCode
-        ),
-        btnText = context.getString(android.R.string.ok),
-        btnOnClick = btnOnClick
-    )
-
-    is AppIssueType.Permissions.PostNotification -> when (issueType.status) {
-        IssuePermissionStatus.NOT_GRANTED -> AlertDialogData(
-            title = context.getString(R.string.alert_title_notification_permission_is_not_granted),
-            message = context.getString(R.string.alert_message_notification_permission_is_not_granted),
-            btnText = context.getString(R.string.issue_btn_text_provide_permission),
-            btnOnClick = btnOnClick
-        )
-
-        IssuePermissionStatus.DENIED -> AlertDialogData(
-            title = context.getString(R.string.alert_title_notification_permission_denied),
-            message = context.getString(R.string.alert_message_notification_permission_denied),
-            btnText = context.getString(R.string.alert_btn_bluetooth_permission_denied),
-            btnOnClick = btnOnClick
+            errorCode = issueType.errorCode
         )
     }
 }

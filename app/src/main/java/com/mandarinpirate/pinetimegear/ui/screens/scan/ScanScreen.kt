@@ -1,11 +1,14 @@
 package com.mandarinpirate.pinetimegear.ui.screens.scan
 
+import android.Manifest
 import android.app.Activity.RESULT_OK
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -75,6 +78,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
@@ -87,6 +91,7 @@ import androidx.navigation.compose.rememberNavController
 import com.mandarinpirate.pinetimegear.Const.URI_SCHEME_PACKAGE
 import com.mandarinpirate.pinetimegear.R
 import com.mandarinpirate.pinetimegear.ui.base.IssueAlertDialog
+import com.mandarinpirate.pinetimegear.ui.base.IssueDialog
 import com.mandarinpirate.pinetimegear.ui.base.IssuePanel
 import com.mandarinpirate.pinetimegear.ui.base.util.LifecycleTracker
 import com.mandarinpirate.pinetimegear.ui.base.util.WindowFocusTracker
@@ -100,6 +105,7 @@ import com.mandarinpirate.pinetimegear.ui.getBluetoothPermission
 import com.mandarinpirate.pinetimegear.ui.getNotGrantedPermissions
 import com.mandarinpirate.pinetimegear.ui.permissionGrantedHandler
 import com.mandarinpirate.pinetimegear.ui.theme.PineTimeGearCompanionAppTheme
+import kotlinx.coroutines.delay
 
 private const val HEADER_ANIMATION_MS = 600
 private const val RADAR_WAVE_PERIOD_MS = 2400
@@ -182,7 +188,12 @@ fun ScanScreen(openNextScreen: () -> Unit) {
                     .padding(innerPadding)
             ) {
                 val issues = uiState.issues.map { mapIssueTypeToIssueMessageUI(it) }
-                ScanIssuePanel(issues = issues, sendEvent = viewModel::sendEvent)
+                ScanIssuePanel(
+                    issues = issues,
+                    currentIssues = uiState.issues,
+                    openedIssue = uiState.openedIssueDialog,
+                    sendEvent = viewModel::sendEvent
+                )
 
                 NavHost(
                     navController = bottomNavController,
@@ -672,81 +683,121 @@ private fun ScanButton(state: ScanButtonState, onClick: () -> Unit) {
     }
 }
 
+/** How long a resolved dialog shows its green check before closing itself */
+private const val RESOLVED_DIALOG_VISIBLE_MS = 700L
+
 @Composable
 fun ScanIssuePanel(
     modifier: Modifier = Modifier,
     issues: List<IssueMessageUI>,
+    currentIssues: Set<AppIssueType>,
+    openedIssue: AppIssueType?,
     sendEvent: (ScanEvent) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
+    // true while a system dialog (permission request / enable Bluetooth) is on screen
+    var isRequestInProgress by remember { mutableStateOf(false) }
+
     val enableBluetoothContract = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        isRequestInProgress = false
         sendEvent(ScanEvent.TryToEnableBluetooth(result.resultCode == RESULT_OK))
     }
 
     val permissionContract = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { result ->
+        isRequestInProgress = false
         permissionGrantedHandler(
             permissionMap = result,
             gratedPermissions = { sendEvent(ScanEvent.OnGrantedPermissions(it)) },
-            notGrantedPermissions = { sendEvent(ScanEvent.OnDeniedPermissions(it)) },
+            notGrantedPermissions = { denied ->
+                // After a refusal Android may still show the request once more (rationale = true).
+                // Only when it won't show it anymore the permission is really DENIED -> "Open settings".
+                val permanentlyDenied = denied.filterNot { permission ->
+                    activity != null &&
+                        ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+                }
+                if (permanentlyDenied.isNotEmpty()) sendEvent(ScanEvent.OnDeniedPermissions(permanentlyDenied))
+            },
         )
     }
 
-    val onAlertBtnClick =
-        { issueType: AppIssueType ->
-            when (issueType) {
-                AppIssueType.BluetoothIsNotEnabled -> {
-                    val requiredPermissionsToEnableBluetooth =
-                        context.getNotGrantedPermissions(getBluetoothPermission().toList())
-                    if (requiredPermissionsToEnableBluetooth.isEmpty()) {
-                        enableBluetoothContract.launch(
-                            Intent(
-                                BluetoothAdapter.ACTION_REQUEST_ENABLE
-                            )
-                        )
-                    } else {
-                        sendEvent(ScanEvent.EnablingBluetoothNoPermissionException)
-                    }
+    val onPrimaryClick = { issueType: AppIssueType ->
+        when (issueType) {
+            AppIssueType.BluetoothIsNotEnabled -> {
+                val requiredPermissionsToEnableBluetooth =
+                    context.getNotGrantedPermissions(getBluetoothPermission().toList())
+                if (requiredPermissionsToEnableBluetooth.isEmpty()) {
+                    isRequestInProgress = true
+                    enableBluetoothContract.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                } else {
+                    sendEvent(ScanEvent.EnablingBluetoothNoPermissionException)
                 }
-
-                is AppIssueType.HardwareIssue -> sendEvent(ScanEvent.DismissAlertDialog)
-                is AppIssueType.Permissions -> {
-                    when (issueType.status) { // cause of that we have only one contract for all perm(bluetooth and location) I've decided to do not double code and have written checking in this way
-                        IssuePermissionStatus.NOT_GRANTED -> permissionContract.launch(
-                            getAllPermissionWhatNeedForProperAppWork()
-                        )
-
-                        IssuePermissionStatus.DENIED -> {
-                            val intent =
-                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                    data =
-                                        Uri.fromParts(URI_SCHEME_PACKAGE, context.packageName, null)
-                                }
-                            context.startActivity(intent)
-                        }
-                    }
-                    sendEvent(ScanEvent.DismissAlertDialog)
-                }
-
-                is AppIssueType.BluetoothScanIssue -> sendEvent(ScanEvent.DismissAlertDialog)
             }
+
+            is AppIssueType.Permissions -> when (issueType.status) {
+                // ask only for what this dialog is about, not for every permission at once
+                IssuePermissionStatus.NOT_GRANTED -> {
+                    isRequestInProgress = true
+                    permissionContract.launch(issueType.requestedPermissions())
+                }
+
+                // Android won't show the request again: the dialog stays open and closes itself
+                // once the permission is granted in settings (checked on resume)
+                IssuePermissionStatus.DENIED -> {
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts(URI_SCHEME_PACKAGE, context.packageName, null)
+                    }
+                    context.startActivity(intent)
+                }
+            }
+
+            is AppIssueType.HardwareIssue,
+            is AppIssueType.BluetoothScanIssue -> sendEvent(ScanEvent.DismissIssueDialog)
         }
+    }
 
     IssuePanel(
         modifier = modifier,
         issues = issues,
-        onIssueButtonClick = { issue ->
-            val alertDialogData = mapIssueToAlertDialogData(context, issue.type, btnOnClick = {
-                onAlertBtnClick(issue.type)
-            })
-            sendEvent(
-                ScanEvent.ShowUpAlertDialog(alertDialogData)
-            )
-        }
+        onIssueButtonClick = { issue -> sendEvent(ScanEvent.OpenIssueDialog(issue.type)) }
     )
+
+    if (openedIssue != null) {
+        // the same issue kind may have changed its status (NOT_GRANTED -> DENIED) while the dialog is open
+        val currentIssue = currentIssues.firstOrNull { it::class == openedIssue::class }
+        val isResolved = currentIssue == null
+
+        LaunchedEffect(openedIssue::class, isResolved) {
+            if (isResolved) {
+                isRequestInProgress = false
+                delay(RESOLVED_DIALOG_VISIBLE_MS)
+                sendEvent(ScanEvent.DismissIssueDialog)
+            }
+        }
+
+        IssueDialog(
+            content = mapIssueToDialogContent(currentIssue ?: openedIssue),
+            isRequestInProgress = isRequestInProgress,
+            isResolved = isResolved,
+            onPrimaryClick = { onPrimaryClick(currentIssue ?: openedIssue) },
+            onDismiss = {
+                isRequestInProgress = false
+                sendEvent(ScanEvent.DismissIssueDialog)
+            },
+        )
+    }
+}
+
+private fun AppIssueType.Permissions.requestedPermissions(): Array<String> = when (this) {
+    is AppIssueType.Permissions.Bluetooth -> getBluetoothPermission()
+    is AppIssueType.Permissions.FineLocation -> arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+    is AppIssueType.Permissions.PostNotification ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) arrayOf(Manifest.permission.POST_NOTIFICATIONS)
+        else emptyArray()
 }
 
 @Composable
@@ -773,10 +824,10 @@ fun BottomNavBar(
 }
 
 private val previewDevices = setOf(
-    BluetoothDeviceUi(name = "InfiniTime", macAddress = "C7:3A:1F:22:9B:04", rssi = -52),
-    BluetoothDeviceUi(name = "InfiniTime", macAddress = "E1:08:6D:4C:11:A7", rssi = -81),
-    BluetoothDeviceUi(name = "Mi Band 7", macAddress = "D4:F0:57:9E:3B:20", rssi = -66),
-    BluetoothDeviceUi(name = "JBL Flip 5", macAddress = "A0:11:B2:33:C4:55", rssi = -90),
+    BluetoothDeviceUi(name = "InfiniTime", macAddress = "A1:A2:A3:A4:A5:A6", rssi = -52),
+    BluetoothDeviceUi(name = "InfiniTime", macAddress = "B1:B2:B3:B4:B5:B6", rssi = -81),
+    BluetoothDeviceUi(name = "Mi Band 7", macAddress = "C1:C2:C3:C4:C5:C6", rssi = -66),
+    BluetoothDeviceUi(name = "JBL Flip 5", macAddress = "D1:D2:D3:D4:D5:D6", rssi = -90),
 )
 
 @Preview(showBackground = true, heightDp = 640)

@@ -24,12 +24,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.mandarinpirate.pinetimegear.R
 import com.mandarinpirate.pinetimegear.ui.screens.ScreenRoute
-import com.mandarinpirate.pinetimegear.ui.screens.scan.ScanScreen
-import com.mandarinpirate.pinetimegear.ui.theme.PineTimeGearCompanionAppTheme
-import dagger.hilt.android.AndroidEntryPoint
-import com.mandarinpirate.pinetimegear.ui.screens.ScreenRoute.*
+import com.mandarinpirate.pinetimegear.ui.screens.ScreenRoute.DeviceControlRoute
+import com.mandarinpirate.pinetimegear.ui.screens.ScreenRoute.OnboardingRoute
+import com.mandarinpirate.pinetimegear.ui.screens.ScreenRoute.ScanRoute
+import com.mandarinpirate.pinetimegear.ui.screens.ScreenRoute.WorkingHoursRoute
 import com.mandarinpirate.pinetimegear.ui.screens.device_control.DeviceControlScreen
 import com.mandarinpirate.pinetimegear.ui.screens.onboarding.OnboardingScreen
+import com.mandarinpirate.pinetimegear.ui.screens.scan.ScanScreen
+import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -94,6 +96,19 @@ private fun NavGraph(
                 },
                 onChooseAnotherDevice = {
                     navController.navigate(ScanRoute)
+                },
+                onNoSavedWatch = {
+                    Toast.makeText(context, prepStringNoSavedDeviceMessage, Toast.LENGTH_LONG).show()
+                    // clear the whole back stack: there is nothing to go back to without a watch
+                    navController.navigate(ScanRoute) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                    }
+                },
+                onWatchRemoved = {
+                    // the removed watch's screen must not stay in the back stack
+                    navController.navigate(ScanRoute) {
+                        popUpTo<DeviceControlRoute> { inclusive = true }
+                    }
                 }
             )
         }
