@@ -2,7 +2,7 @@ package com.mandarinpirate.pinetimegear.ui.entities
 
 import com.mandarinpirate.domain.models.BluetoothDevice
 
-private val PINETIME_NAME_MARKERS = listOf("infinitime", "pinetime")
+private val PINETIME_NAME_MARKERS = listOf("infinitime", "pinetime", "infinitime gear", "infinitimegear", "infinitime_gear")
 private const val RSSI_STRONG = -60
 private const val RSSI_MEDIUM = -75
 const val SIGNAL_LEVEL_MAX = 3

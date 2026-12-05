@@ -45,12 +45,8 @@ class BleForegroundService : Service() {
         createNotificationChannel()
         bleScope.launch {
             bleRepository.connectionState.collectLatest { connectionState ->
-                if(connectionState is BleConnectionState.ConnectedAndReady) {
-//                    batteryClient.subscribeOnPercentageNotification()!!
-//                        .collectLatest { batteryPercentage ->
-//                           updateNotification(connectionState, batteryPercentage)
-//                        }
-                }else updateNotification(connectionState)
+                // TODO: add the battery percentage to the notification once BatteryClient exists
+                updateNotification(connectionState)
             }
         }
     }

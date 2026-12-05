@@ -20,4 +20,10 @@ sealed interface DeviceControlEvent {
 
     data object StartFindWatch : DeviceControlEvent
     data object StopFindWatch : DeviceControlEvent
+
+    data object ConnectPermissionGranted : DeviceControlEvent
+    data object ConnectPermissionPermanentlyDenied : DeviceControlEvent
+    data object DismissConnectPermissionDialog : DeviceControlEvent
+    /** Sent on return from the app settings */
+    data class CheckConnectPermission(val isGranted: Boolean) : DeviceControlEvent
 }

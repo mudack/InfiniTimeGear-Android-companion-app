@@ -41,6 +41,7 @@ class PreferencesStoreRepoImpl(
         prefDataStore.edit { preferences ->
             preferences.remove(KEY_NAME)
             preferences.remove(KEY_ADDRESS)
+            preferences.remove(KEY_IS_MANUALLY_DISCONNECTED)
         }
     }
 
@@ -48,14 +49,26 @@ class PreferencesStoreRepoImpl(
         prefDataStore.edit { preferences ->
             preferences[KEY_NAME] = device.name
             preferences[KEY_ADDRESS] = device.macAddress
+            // a newly paired watch: the user expects it to connect
+            preferences[KEY_IS_MANUALLY_DISCONNECTED] = false
         }
     }
 
+    //  ManualDisconnect
+    override suspend fun getIsManuallyDisconnected(): Boolean =
+        prefDataStore.data.map { it[KEY_IS_MANUALLY_DISCONNECTED] ?: false }.first()
+
+    override suspend fun setManuallyDisconnected(value: Boolean) {
+        prefDataStore.edit {
+            it[KEY_IS_MANUALLY_DISCONNECTED] = value
+        }
+    }
 
     companion object {
 
         val KEY_NAME = stringPreferencesKey("saved_device_name")
         val KEY_ADDRESS = stringPreferencesKey("saved_device_address")
+        val KEY_IS_MANUALLY_DISCONNECTED = booleanPreferencesKey("is_manually_disconnected")
 
         const val IS_FIRST_APP_START =
             "is_first_app_start"

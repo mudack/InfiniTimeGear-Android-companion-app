@@ -128,4 +128,24 @@
     <string name="find_watch_vibrating">Часы вибрируют…</string>
     <string name="find_watch_found">Нашёл</string>
     <string name="navigation_no_saved_device_message">Нет сохранённых часов. Выберите часы.</string>
+
+    <string name="bonding_failed_title">Сопряжение не удалось</string>
+    <string name="bonding_failed_message">Код не подошёл или время вышло. Держите часы рядом и попробуйте ещё раз</string>
+    <string name="bonding_btn_retry">Повторить</string>
+    <string name="bonding_btn_cancel">Отменить</string>
+
+    <string name="connect_permission_title">Разрешение для подключения</string>
+    <string name="connect_permission_message">Чтобы подключаться к часам и получать с них данные, приложению нужно разрешение „Устройства поблизости“</string>
+    <string name="connect_permission_benefit_auto_update">Данные с часов обновляются автоматически</string>
+
+    <string name="companion_explain_title">Привязка часов</string>
+    <string name="companion_explain_message">Сейчас Android спросит, можно ли приложению работать с часами. Это нужно, чтобы связь с часами держалась в фоне, приложение само переподключалось, а пульс и шаги записывались, даже когда приложение закрыто</string>
+    <string name="companion_denied_title">Без разрешения приложение не работает</string>
+    <string name="companion_denied_message">Без привязки Android может в любой момент закрыть приложение в фоне. Тогда связь с часами прервётся, приложение не переподключится само, а пульс и шаги перестанут записываться. Эта версия приложения без разрешения работать не может</string>
+    <string name="companion_not_found_title">Часы не найдены</string>
+    <string name="companion_not_found_message">Не удалось найти часы. Включите экран часов и держите их рядом</string>
+    <string name="companion_btn_continue">Продолжить</string>
+    <string name="companion_btn_retry">Попробовать снова</string>
+    <string name="delete_permission_title">Разрешение для удаления часов</string>
+    <string name="delete_permission_message">Чтобы удалить часы и снять с них сопряжение, приложению нужно разрешение „Устройства поблизости“</string>
 </resources>

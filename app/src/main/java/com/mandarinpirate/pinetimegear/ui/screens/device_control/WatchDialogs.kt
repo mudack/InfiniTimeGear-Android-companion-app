@@ -52,6 +52,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.mandarinpirate.pinetimegear.R
 import com.mandarinpirate.pinetimegear.ui.base.DimAndBlurBehind
+import com.mandarinpirate.pinetimegear.ui.entities.IssueDialogContent
+import com.mandarinpirate.pinetimegear.ui.entities.IssuePermissionStatus
 
 private const val FIND_PULSE_PERIOD_MS = 1600
 private const val FIND_PULSE_WAVES = 3
@@ -81,6 +83,38 @@ fun RenameWatchDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) }
+        },
+    )
+}
+
+/** Why BLUETOOTH_CONNECT is needed; same format as the permission dialogs of the scan screen */
+@Composable
+fun connectPermissionDialogContent(
+    status: IssuePermissionStatus,
+    purpose: PermissionPurpose,
+): IssueDialogContent {
+    val isDenied = status == IssuePermissionStatus.DENIED
+    val isDelete = purpose == PermissionPurpose.DELETE
+    return IssueDialogContent(
+        icon = R.drawable.ic_bluetooth,
+        title = stringResource(
+            if (isDelete) R.string.delete_permission_title else R.string.connect_permission_title
+        ),
+        message = stringResource(
+            if (isDelete) R.string.delete_permission_message else R.string.connect_permission_message
+        ),
+        benefits = if (isDelete) emptyList() else listOf(
+            stringResource(R.string.issue_dialog_benefit_stay_connected),
+            stringResource(R.string.connect_permission_benefit_auto_update),
+        ),
+        primaryButton = stringResource(
+            if (isDenied) R.string.issue_dialog_btn_open_settings else R.string.issue_dialog_btn_allow
+        ),
+        laterButton = stringResource(R.string.issue_dialog_btn_later),
+        settingsPath = if (isDenied) {
+            stringResource(R.string.issue_dialog_settings_path_nearby_devices, stringResource(R.string.app_name))
+        } else {
+            null
         },
     )
 }

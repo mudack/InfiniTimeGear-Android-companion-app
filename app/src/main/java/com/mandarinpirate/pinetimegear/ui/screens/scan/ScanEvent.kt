@@ -18,7 +18,16 @@ sealed interface ScanEvent {
     data class OnNotGrantedPermissions(val notGrantedPermission: List<String>): ScanEvent //send when app have spotted that perm is not granted
     data class OpenIssueDialog(val issue: AppIssueType) : ScanEvent
     data object DismissIssueDialog : ScanEvent
+    data object RetryBonding : ScanEvent
+    data object CancelBonding : ScanEvent
+    data object CompanionContinue : ScanEvent
+    data object CompanionRetry : ScanEvent
+    data object CompanionCancel : ScanEvent
+    data object CompanionAssociated : ScanEvent
+    data object CompanionDenied : ScanEvent
+    data object CompanionFailed : ScanEvent
     data class TryToEnableBluetooth(val isSuccessful: Boolean): ScanEvent
+    data class BluetoothStateChanged(val isEnabled: Boolean): ScanEvent
     data class InitBluetoothAvailability(
         val isBluetoothAvailable: Boolean,
         val isBluetoothLEAvailable: Boolean

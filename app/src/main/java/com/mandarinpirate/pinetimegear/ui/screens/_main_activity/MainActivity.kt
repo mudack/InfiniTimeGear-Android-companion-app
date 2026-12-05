@@ -94,7 +94,7 @@ private fun NavGraph(
                 onWorkingHours = {
                     navController.navigate(WorkingHoursRoute)
                 },
-                onChooseAnotherDevice = {
+                onNavigateToScan = {
                     navController.navigate(ScanRoute)
                 },
                 onNoSavedWatch = {

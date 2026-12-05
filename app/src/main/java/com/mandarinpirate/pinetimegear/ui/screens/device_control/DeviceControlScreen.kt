@@ -1,8 +1,10 @@
 package com.mandarinpirate.pinetimegear.ui.screens.device_control
 
+import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.ClipData
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,15 +44,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mandarinpirate.pinetimegear.R
+import com.mandarinpirate.pinetimegear.ui.base.IssueDialog
+import com.mandarinpirate.pinetimegear.ui.base.util.LifecycleTracker
+import com.mandarinpirate.pinetimegear.ui.base.util.rememberPermissionRequester
+import com.mandarinpirate.pinetimegear.ui.entities.IssuePermissionStatus
 import com.mandarinpirate.pinetimegear.ui.theme.PineTimeGearCompanionAppTheme
 import kotlinx.coroutines.launch
 
@@ -63,9 +71,9 @@ import kotlinx.coroutines.launch
 @Composable
 fun DeviceControlScreen(
     onWorkingHours: () -> Unit,
-    onChooseAnotherDevice: () -> Unit,
-    onWatchRemoved: () -> Unit = onChooseAnotherDevice,
-    onNoSavedWatch: () -> Unit = onChooseAnotherDevice,
+    onNavigateToScan: () -> Unit,
+    onWatchRemoved: () -> Unit = onNavigateToScan,
+    onNoSavedWatch: () -> Unit = onNavigateToScan,
     onOpenBatteryHistory: () -> Unit = {},
     onOpenCharts: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -76,6 +84,23 @@ fun DeviceControlScreen(
     val enableBluetoothLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {}
+    val context = LocalContext.current
+    val permissionRequester = rememberPermissionRequester(
+        onGranted = { viewModel.sendEvent(DeviceControlEvent.ConnectPermissionGranted) },
+        onPermanentlyDenied = { viewModel.sendEvent(DeviceControlEvent.ConnectPermissionPermanentlyDenied) },
+    )
+    // the permission may have been granted in the app settings
+    LifecycleTracker(
+        onResume = {
+            if (uiState.connectPermission != null) {
+                val permission =
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT)
+                viewModel.sendEvent(
+                    DeviceControlEvent.CheckConnectPermission(permission == PackageManager.PERMISSION_GRANTED)
+                )
+            }
+        }
+    )
 
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
@@ -98,6 +123,26 @@ fun DeviceControlScreen(
             onOpenSettings = onOpenSettings,
             onInstallFirmware = onInstallFirmware,
         )
+
+        uiState.connectPermission?.let { status ->
+            IssueDialog(
+                content = connectPermissionDialogContent(status, uiState.permissionPurpose),
+                isRequestInProgress = permissionRequester.isRequestInProgress,
+                isResolved = uiState.isConnectPermissionResolved,
+                onPrimaryClick = {
+                    when (status) {
+                        IssuePermissionStatus.NOT_GRANTED ->
+                            permissionRequester.request(arrayOf(Manifest.permission.BLUETOOTH_CONNECT))
+
+                        IssuePermissionStatus.DENIED -> permissionRequester.openAppSettings()
+                    }
+                },
+                onDismiss = {
+                    permissionRequester.isRequestInProgress = false
+                    viewModel.sendEvent(DeviceControlEvent.DismissConnectPermissionDialog)
+                },
+            )
+        }
     }
 }
 

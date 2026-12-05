@@ -166,4 +166,24 @@
 
     <string name="find_watch_vibrating">The watch is vibrating…</string>
     <string name="find_watch_found">Found it</string>
+
+    <string name="bonding_failed_title">Pairing failed</string>
+    <string name="bonding_failed_message">The code didn\'t match or time ran out. Keep the watch nearby and try again</string>
+    <string name="bonding_btn_retry">Retry</string>
+    <string name="bonding_btn_cancel">Cancel</string>
+
+    <string name="connect_permission_title">Permission to connect</string>
+    <string name="connect_permission_message">To connect to the watch and receive data from it, the app needs the \"Nearby devices\" permission</string>
+    <string name="connect_permission_benefit_auto_update">Data from the watch updates automatically</string>
+
+    <string name="companion_explain_title">Associating the watch</string>
+    <string name="companion_explain_message">Android will now ask whether the app may work with the watch. This keeps the connection to the watch alive in the background, lets the app reconnect on its own, and records heart rate and steps even when the app is closed</string>
+    <string name="companion_denied_title">The app does not work without the permission</string>
+    <string name="companion_denied_message">Without the association Android may close the app in the background at any moment. The connection to the watch will then break, the app will not reconnect on its own, and heart rate and steps will no longer be recorded. This version of the app cannot work without the permission</string>
+    <string name="companion_not_found_title">Watch not found</string>
+    <string name="companion_not_found_message">Couldn\'t find the watch. Turn on the watch screen and keep it nearby</string>
+    <string name="companion_btn_continue">Continue</string>
+    <string name="companion_btn_retry">Try again</string>
+    <string name="delete_permission_title">Permission to remove the watch</string>
+    <string name="delete_permission_message">To remove the watch and unpair it, the app needs the \"Nearby devices\" permission</string>
 </resources>

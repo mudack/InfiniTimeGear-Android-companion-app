@@ -2,14 +2,18 @@ package com.mandarinpirate.data.ble
 
 import android.bluetooth.BluetoothManager
 import android.content.Context
+import com.mandarinpirate.data.ble.bond.BleBonderImpl
+import com.mandarinpirate.data.ble.companion.CompanionRepoImpl
 import com.mandarinpirate.data.ble.connection.BleConnectorAdapter
 import com.mandarinpirate.data.ble.gatt.GattPort
 import com.mandarinpirate.data.ble.gatt.PineTimeBleManager
 import com.mandarinpirate.data.ble.gatt.SubscriptionRegistry
 import com.mandarinpirate.data.ble.scan.BleScanDataSourceImpl
 import com.mandarinpirate.data.ble.scan.SafeBleScannerImpl
+import com.mandarinpirate.domain.repos.BleBonder
 import com.mandarinpirate.domain.repos.BleConnector
 import com.mandarinpirate.domain.repos.BleScanDataSource
+import com.mandarinpirate.domain.repos.CompanionRepo
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -56,4 +60,17 @@ object BleHiltModule {
         bluetoothManager: BluetoothManager,
         manager: PineTimeBleManager
     ): BleConnector = BleConnectorAdapter(context, bluetoothManager, manager)
+
+    @Provides
+    @Singleton
+    fun provideBleBonder(
+        @ApplicationContext context: Context,
+        bluetoothManager: BluetoothManager
+    ): BleBonder = BleBonderImpl(context, bluetoothManager)
+
+    @Provides
+    @Singleton
+    fun provideCompanionRepo(
+        @ApplicationContext context: Context
+    ): CompanionRepo = CompanionRepoImpl(context)
 }

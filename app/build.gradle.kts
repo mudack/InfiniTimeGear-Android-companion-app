@@ -24,7 +24,11 @@ android {
 
     defaultConfig {
         applicationId = "com.mandarinpirate.pinetimegear"
-        minSdk = 24
+        // TODO: minSdk is temporarily raised to 31 for the MVP, to avoid spending effort on branches
+        //  for old versions (CompanionDeviceManager since API 26, watch profile since API 31, the old
+        //  permission scheme with location for scanning before Android 12).
+        //  Bring minSdk 24 support back after the Google Play release.
+        minSdk = 31
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"

@@ -1,6 +1,7 @@
 package com.mandarinpirate.pinetimegear.ui.screens.device_control
 
 import com.mandarinpirate.domain.models.BleConnectionState
+import com.mandarinpirate.pinetimegear.ui.entities.IssuePermissionStatus
 
 /**
  * Whole "Watch" screen state. `null` in a data field always means "unknown", never 0.
@@ -20,6 +21,14 @@ data class DeviceControlState(
     val deviceInfo: DeviceInfoUi = DeviceInfoUi(),
     val dialog: DeviceControlDialog? = null,
     val isFindWatchSheetVisible: Boolean = false,
+    /** null = the BLUETOOTH_CONNECT dialog is not shown */
+    val connectPermission: IssuePermissionStatus? = null,
+    /** The permission was granted: the dialog shows a check before closing */
+    val isConnectPermissionResolved: Boolean = false,
+    /** What the permission is asked for */
+    val permissionPurpose: PermissionPurpose = PermissionPurpose.CONNECT,
+    /** The delete option to apply once the permission is granted */
+    val pendingDeleteHistory: Boolean = false,
 )
 
 data class WatchUi(
@@ -44,6 +53,8 @@ data class DeviceInfoUi(
     val firmwareVersion: String? = null,
     val hardwareVersion: String? = null,
 )
+
+enum class PermissionPurpose { CONNECT, DELETE }
 
 sealed interface DeviceControlDialog {
     data object Rename : DeviceControlDialog
