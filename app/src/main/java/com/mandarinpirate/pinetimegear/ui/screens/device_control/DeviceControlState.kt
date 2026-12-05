@@ -59,12 +59,10 @@ val ConnectionState.isConnecting: Boolean
 
 fun BleConnectionState.toUiConnectionState(): ConnectionState =
     when (this) {
-        BleConnectionState.Connected -> ConnectionState.CONNECTED
+        BleConnectionState.ConnectedAndReady -> ConnectionState.CONNECTED
         BleConnectionState.Connecting -> ConnectionState.CONNECTING
         BleConnectionState.Disconnected -> ConnectionState.DISCONNECTED
         BleConnectionState.WaitingForBluetooth -> ConnectionState.WAITING_FOR_BLUETOOTH
         is BleConnectionState.Reconnecting -> ConnectionState.RECONNECTING
-        BleConnectionState.CantResolveTheDevice -> ConnectionState.ERROR
-        BleConnectionState.UnableToStartGattConnection -> ConnectionState.ERROR
-        is BleConnectionState.UndefinedBehavior -> ConnectionState.ERROR
+        is BleConnectionState.Failed -> ConnectionState.ERROR
     }

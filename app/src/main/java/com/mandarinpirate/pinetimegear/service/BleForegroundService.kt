@@ -15,7 +15,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.mandarinpirate.domain.models.BleConnectionState
 import com.mandarinpirate.domain.models.BluetoothDevice
-import com.mandarinpirate.domain.repos.BleConnectionController
+import com.mandarinpirate.domain.models.FailureReason
+import com.mandarinpirate.domain.repos.BleConnector
 import com.mandarinpirate.pinetimegear.R
 import com.mandarinpirate.pinetimegear.ui.screens._main_activity.MainActivity
 import dagger.hilt.android.AndroidEntryPoint
@@ -31,7 +32,7 @@ import kotlinx.coroutines.launch
 class BleForegroundService : Service() {
 
     @Inject
-    lateinit var bleRepository: BleConnectionController
+    lateinit var bleRepository: BleConnector
 //
 //    @Inject
 //    lateinit var batteryClient: GattBatteryClient
@@ -44,7 +45,7 @@ class BleForegroundService : Service() {
         createNotificationChannel()
         bleScope.launch {
             bleRepository.connectionState.collectLatest { connectionState ->
-                if(connectionState is BleConnectionState.Connected) {
+                if(connectionState is BleConnectionState.ConnectedAndReady) {
 //                    batteryClient.subscribeOnPercentageNotification()!!
 //                        .collectLatest { batteryPercentage ->
 //                           updateNotification(connectionState, batteryPercentage)
@@ -123,7 +124,7 @@ class BleForegroundService : Service() {
 
 
         val contentText: String = when {
-            connectionState is BleConnectionState.Connected && batteryPercentage != null -> getString(
+            connectionState is BleConnectionState.ConnectedAndReady && batteryPercentage != null -> getString(
                 R.string.ble_notification_connected_notification_text,
                 batteryPercentage
             )
@@ -140,7 +141,7 @@ class BleForegroundService : Service() {
     }
 
     private fun BleConnectionState.notificationMessage(): String = when (this) {
-        BleConnectionState.Connected -> getString(R.string.ble_notification_connected)
+        BleConnectionState.ConnectedAndReady -> getString(R.string.ble_notification_connected)
         BleConnectionState.Connecting -> getString(R.string.ble_notification_connecting)
         BleConnectionState.Disconnected -> getString(R.string.ble_notification_disconnected)
         BleConnectionState.WaitingForBluetooth -> {
@@ -151,13 +152,13 @@ class BleForegroundService : Service() {
             getString(R.string.ble_notification_reconnecting)
         }
 
-        BleConnectionState.CantResolveTheDevice ->
-            getString(R.string.ble_notification_cant_resolve_the_device)
-
-        BleConnectionState.UnableToStartGattConnection ->
-            getString(R.string.ble_notification_unable_to_start_gatt_connection)
-
-        is BleConnectionState.UndefinedBehavior -> this.message //todo <release> replace with abstract error or consult with designer how to do it better
+        is BleConnectionState.Failed -> getString(
+            when (reason) {
+                FailureReason.NOT_SUPPORTED -> R.string.ble_notification_failed_not_supported
+                FailureReason.UNREACHABLE -> R.string.ble_notification_failed_unreachable
+                FailureReason.UNKNOWN -> R.string.ble_notification_failed_unknown
+            }
+        )
     }
 
     private fun createNotificationChannel() {

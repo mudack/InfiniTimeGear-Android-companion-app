@@ -1,4 +1,4 @@
-package com.mandarinpirate.data.local.ble.scan
+package com.mandarinpirate.data.ble.scan
 
 import com.mandarinpirate.domain.BleScanner
 import com.mandarinpirate.domain.ScanStatus

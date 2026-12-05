@@ -3,7 +3,7 @@ package com.mandarinpirate.pinetimegear.ui.screens.device_control
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mandarinpirate.domain.BleServiceManager
-import com.mandarinpirate.domain.repos.BleConnectionController
+import com.mandarinpirate.domain.repos.BleConnector
 import com.mandarinpirate.domain.repos.PreferencesStoreRepo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class DeviceControlViewModel @Inject constructor(
     private val preferencesStoreRepo: PreferencesStoreRepo,
-    private val bleRepo: BleConnectionController,
+    private val bleRepo: BleConnector,
     private val bleServiceManager: BleServiceManager,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(DeviceControlState())

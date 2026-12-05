@@ -1,4 +1,4 @@
-package com.mandarinpirate.data.local.ble.scan
+package com.mandarinpirate.data.ble.scan
 
 import android.bluetooth.le.ScanFilter
 import android.os.ParcelUuid

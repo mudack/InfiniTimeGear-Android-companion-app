@@ -9,8 +9,9 @@
     <string name="ble_notification_disconnected">Device disconnected</string>
     <string name="ble_notification_waiting_for_bluetooth">Waiting for Bluetooth to be enabled</string>
     <string name="ble_notification_reconnecting">Reconnecting to device…</string>
-    <string name="ble_notification_cant_resolve_the_device">Can\'t resolve the device</string>
-    <string name="ble_notification_unable_to_start_gatt_connection">Unable to start GATT connection</string>
+    <string name="ble_notification_failed_not_supported">This device is not supported</string>
+    <string name="ble_notification_failed_unreachable">Watch is out of reach</string>
+    <string name="ble_notification_failed_unknown">Connection error</string>
 
     <string name="navigation_no_saved_device_message">No saved watch. Please select a watch.</string>
     <string name="onboarding_title">Onboarding</string>

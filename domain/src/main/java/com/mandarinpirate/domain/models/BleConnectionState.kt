@@ -3,10 +3,21 @@ package com.mandarinpirate.domain.models
 sealed interface BleConnectionState {
     data object Disconnected : BleConnectionState
     data object Connecting : BleConnectionState
-    data object Connected : BleConnectionState
-    data object WaitingForBluetooth : BleConnectionState
+
+    /** Reached only after the services are discovered and all subscriptions are restored. */
+    data object ConnectedAndReady : BleConnectionState
     data object Reconnecting : BleConnectionState
-    data object CantResolveTheDevice: BleConnectionState
-    data object UnableToStartGattConnection: BleConnectionState
-    data class UndefinedBehavior(val message: String) : BleConnectionState
+    data object WaitingForBluetooth : BleConnectionState
+    data class Failed(val reason: FailureReason) : BleConnectionState
+}
+
+enum class FailureReason {
+    /** The device lacks the required services (it is not a PineTime). */
+    NOT_SUPPORTED,
+
+    /** The retries of the first connection are exhausted while reconnect is disabled. */
+    UNREACHABLE,
+
+    /** Everything else. */
+    UNKNOWN
 }
