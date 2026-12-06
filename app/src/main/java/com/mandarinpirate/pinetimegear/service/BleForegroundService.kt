@@ -1,7 +1,6 @@
 package com.mandarinpirate.pinetimegear.service
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -13,6 +12,8 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import com.mandarinpirate.domain.BleServiceManager
+import com.mandarinpirate.domain.models.AutoConnectResult
 import com.mandarinpirate.domain.models.BleConnectionState
 import com.mandarinpirate.domain.models.BluetoothDevice
 import com.mandarinpirate.domain.models.FailureReason
@@ -33,6 +34,12 @@ class BleForegroundService : Service() {
 
     @Inject
     lateinit var bleRepository: BleConnector
+
+    @Inject
+    lateinit var bleServiceManager: BleServiceManager
+
+    @Inject
+    lateinit var permissionNotifier: BlePermissionNotifier
 //
 //    @Inject
 //    lateinit var batteryClient: GattBatteryClient
@@ -42,7 +49,7 @@ class BleForegroundService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        createNotificationChannel()
+        createBleNotificationChannel()
         bleScope.launch {
             bleRepository.connectionState.collectLatest { connectionState ->
                 // TODO: add the battery percentage to the notification once BatteryClient exists
@@ -52,10 +59,17 @@ class BleForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val device = intent?.toBluetoothDevice()
-        if (intent?.action != ACTION_CONNECT || device == null) {
+        // A null intent: the system restarted the sticky service. After an explicit stopService
+        // ("Disconnect", "Delete") it does not, so a manual disconnect is not broken by this.
+        if (intent == null) {
+            reconnectAfterRestart(startId)
+            return START_STICKY
+        }
+
+        val device = intent.toBluetoothDevice()
+        if (intent.action != ACTION_CONNECT || device == null) {
             stopSelf(startId)
-            return START_NOT_STICKY
+            return START_STICKY
         }
 
         val notification = createNotification(BleConnectionState.Connecting)
@@ -68,7 +82,18 @@ class BleForegroundService : Service() {
         isForegroundStarted = true
         bleScope.launch { bleRepository.connect(device, reconnectEnabled = true) }
 
-        return START_NOT_STICKY
+        return START_STICKY
+    }
+
+    /** On success a new intent with ACTION_CONNECT comes through startService. */
+    private fun reconnectAfterRestart(startId: Int) {
+        bleScope.launch {
+            val result = bleServiceManager.autoConnectSavedWatch()
+            if (result == AutoConnectResult.Started) return@launch
+
+            if (result == AutoConnectResult.MissingPermission) permissionNotifier.showMissingPermission()
+            stopSelf(startId)
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -126,7 +151,7 @@ class BleForegroundService : Service() {
             )
             else -> connectionState.notificationMessage()
         }
-        return NotificationCompat.Builder(applicationContext, NOTIFICATION_CHANNEL_ID)
+        return NotificationCompat.Builder(applicationContext, BLE_NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setLargeIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))
             .setContentTitle(getString(R.string.app_name))
@@ -157,19 +182,6 @@ class BleForegroundService : Service() {
         )
     }
 
-    private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-
-        val channel = NotificationChannel(
-            NOTIFICATION_CHANNEL_ID,
-            getString(R.string.ble_notification_channel_name),
-            NotificationManager.IMPORTANCE_LOW
-        ).apply {
-            description = getString(R.string.ble_notification_channel_description)
-        }
-        notificationManager.createNotificationChannel(channel)
-    }
-
     private fun Intent.toBluetoothDevice(): BluetoothDevice? {
         val name = getStringExtra(EXTRA_DEVICE_NAME) ?: return null
         val macAddress = getStringExtra(EXTRA_DEVICE_MAC_ADDRESS) ?: return null
@@ -180,7 +192,6 @@ class BleForegroundService : Service() {
         private const val ACTION_CONNECT = "com.mandarinpirate.pinetimegear.action.CONNECT"
         private const val EXTRA_DEVICE_NAME = "extra_device_name"
         private const val EXTRA_DEVICE_MAC_ADDRESS = "extra_device_mac_address"
-        private const val NOTIFICATION_CHANNEL_ID = "ble_connection"
         private const val NOTIFICATION_ID = 5910
 
         fun createStartIntent(context: Context, device: BluetoothDevice): Intent =

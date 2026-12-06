@@ -45,6 +45,9 @@
     <uses-permission android:name="android.permission.REQUEST_COMPANION_USE_DATA_IN_BACKGROUND" />
     <uses-permission android:name="android.permission.REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND" />
 
+    <!-- Lets the system wake the app when the associated watch appears nearby -->
+    <uses-permission android:name="android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE" />
+
     <application
         android:name=".App"
         android:allowBackup="true"
@@ -71,6 +74,14 @@
             android:name=".service.BleForegroundService"
             android:foregroundServiceType="connectedDevice"
             android:exported="false">
+        </service>
+        <service
+            android:name=".service.WatchPresenceService"
+            android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.companion.CompanionDeviceService" />
+            </intent-filter>
         </service>
     </application>
 

@@ -3,7 +3,7 @@ package com.mandarinpirate.pinetimegear.ui.screens.device_control
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mandarinpirate.domain.BleServiceManager
-import com.mandarinpirate.domain.models.BleConnectionState
+import com.mandarinpirate.domain.models.AutoConnectResult
 import com.mandarinpirate.domain.models.BluetoothDevice
 import com.mandarinpirate.domain.models.ServiceStartResult
 import com.mandarinpirate.domain.repos.BleBonder
@@ -56,10 +56,16 @@ class DeviceControlViewModel @Inject constructor(
             val watch = WatchUi(name = device.name, macAddress = device.macAddress)
             _uiState.update { it.copy(isLoading = false, watch = watch) }
 
-            // don't restart a connection that is already in progress when the screen is reopened
-            val state = bleRepo.connectionState.value
-            val isIdle = state is BleConnectionState.Disconnected || state is BleConnectionState.Failed
-            if (!preferencesStoreRepo.getIsManuallyDisconnected() && isIdle) startConnectionService(watch)
+            // also turns the observing on for watches associated before this version
+            companionRepo.startObservingPresence(watch.macAddress)
+
+            when (bleServiceManager.autoConnectSavedWatch()) {
+                AutoConnectResult.MissingPermission -> showConnectPermissionDialog()
+                AutoConnectResult.Started,
+                AutoConnectResult.NoSavedWatch,
+                AutoConnectResult.ManuallyDisconnected,
+                AutoConnectResult.AlreadyActive -> Unit
+            }
         }
         viewModelScope.launch(Dispatchers.IO) {
             bleRepo.connectionState.collectLatest { connectionState ->
@@ -131,14 +137,18 @@ class DeviceControlViewModel @Inject constructor(
         val device = BluetoothDevice(name = watch.name, macAddress = watch.macAddress)
         when (bleServiceManager.startService(device)) {
             ServiceStartResult.Started -> Unit
-            ServiceStartResult.MissingBluetoothPermission -> _uiState.update {
-                it.copy(
-                    // a DENIED status stays: Android won't show the request again
-                    connectPermission = it.connectPermission ?: IssuePermissionStatus.NOT_GRANTED,
-                    isConnectPermissionResolved = false,
-                    permissionPurpose = PermissionPurpose.CONNECT,
-                )
-            }
+            ServiceStartResult.MissingBluetoothPermission -> showConnectPermissionDialog()
+        }
+    }
+
+    private fun showConnectPermissionDialog() {
+        _uiState.update {
+            it.copy(
+                // a DENIED status stays: Android won't show the request again
+                connectPermission = it.connectPermission ?: IssuePermissionStatus.NOT_GRANTED,
+                isConnectPermissionResolved = false,
+                permissionPurpose = PermissionPurpose.CONNECT,
+            )
         }
     }
 
@@ -146,6 +156,7 @@ class DeviceControlViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             bleServiceManager.stopService()
             uiState.value.watch?.let {
+                companionRepo.stopObservingPresence(it.macAddress)
                 companionRepo.disassociate(it.macAddress)
                 // Only SecurityException (the permission is gone) is caught, as a safety net. Anything
                 // else means the reflection broke, and the app must crash.

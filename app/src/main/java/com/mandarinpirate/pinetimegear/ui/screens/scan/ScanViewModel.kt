@@ -284,6 +284,7 @@ class ScanViewModel @Inject constructor(
         bondingJob = viewModelScope.launch(Dispatchers.IO) {
             when (bleBonder.bond(device.macAddress)) {
                 BondResult.Bonded, BondResult.AlreadyBonded -> {
+                    companionRepo.startObservingPresence(device.macAddress)
                     preferencesStoreRepo.saveDevice(device.toDomainBluetoothDevice())
                     _uiState.update { it.copy(bonding = BondingUiState.Idle) }
                     _sharedStateOpenNextScreen.emit(true)

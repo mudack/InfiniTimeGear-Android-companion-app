@@ -9,7 +9,9 @@ import com.mandarinpirate.data.data_store.PreferencesStoreRepoImpl
 import com.mandarinpirate.data.string_provider.StringProvider
 import com.mandarinpirate.data.string_provider.StringProviderImpl
 import com.mandarinpirate.domain.BleServiceManager
+import com.mandarinpirate.domain.repos.BleConnector
 import com.mandarinpirate.domain.repos.PreferencesStoreRepo
+import com.mandarinpirate.pinetimegear.service.BlePermissionNotifier
 import com.mandarinpirate.pinetimegear.service.BleServiceManagerImpl
 import dagger.Module
 import dagger.Provides
@@ -34,8 +36,18 @@ object AppHiltModule {
     @Provides
     @Singleton
     fun provideBleServiceManager(
+        @ApplicationContext context: Context,
+        preferencesStoreRepo: PreferencesStoreRepo,
+        bleConnector: BleConnector,
+        permissionNotifier: BlePermissionNotifier
+    ): BleServiceManager =
+        BleServiceManagerImpl(context, preferencesStoreRepo, bleConnector, permissionNotifier)
+
+    @Provides
+    @Singleton
+    fun provideBlePermissionNotifier(
         @ApplicationContext context: Context
-    ): BleServiceManager = BleServiceManagerImpl(context)
+    ): BlePermissionNotifier = BlePermissionNotifier(context)
 
     @Provides
     @Singleton

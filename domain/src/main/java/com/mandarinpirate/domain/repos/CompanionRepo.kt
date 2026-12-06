@@ -7,4 +7,13 @@ package com.mandarinpirate.domain.repos
 interface CompanionRepo {
     suspend fun isAssociated(macAddress: String): Boolean
     suspend fun disassociate(macAddress: String)
+
+    /**
+     * The system wakes the app's CompanionDeviceService when the watch appears nearby.
+     * Calling it again is safe.
+     */
+    suspend fun startObservingPresence(macAddress: String)
+
+    /** Stops the wake-ups of [startObservingPresence]. Calling it again is safe. */
+    suspend fun stopObservingPresence(macAddress: String)
 }

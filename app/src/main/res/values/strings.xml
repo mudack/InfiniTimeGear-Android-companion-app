@@ -186,4 +186,5 @@
     <string name="companion_btn_retry">Try again</string>
     <string name="delete_permission_title">Permission to remove the watch</string>
     <string name="delete_permission_message">To remove the watch and unpair it, the app needs the \"Nearby devices\" permission</string>
+    <string name="ble_notification_missing_permission">No Bluetooth permission. Tap to grant</string>
 </resources>

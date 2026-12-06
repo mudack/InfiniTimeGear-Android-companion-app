@@ -6,18 +6,21 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import com.mandarinpirate.domain.BleServiceManager
+import com.mandarinpirate.domain.models.AutoConnectResult
+import com.mandarinpirate.domain.models.BleConnectionState
 import com.mandarinpirate.domain.models.BluetoothDevice
 import com.mandarinpirate.domain.models.ServiceStartResult
+import com.mandarinpirate.domain.repos.BleConnector
+import com.mandarinpirate.domain.repos.PreferencesStoreRepo
 import javax.inject.Inject
 
 class BleServiceManagerImpl @Inject constructor(
-    private val context: Context
+    private val context: Context,
+    private val preferencesStoreRepo: PreferencesStoreRepo,
+    private val bleConnector: BleConnector,
+    private val permissionNotifier: BlePermissionNotifier
 ): BleServiceManager {
     override fun startService(device: BluetoothDevice): ServiceStartResult {
-        // TODO: once the service starts without the app being open (restart by the system, CDM, phone
-        //  boot), post a regular notification "No Bluetooth permission. Tap to grant" when the
-        //  permission is missing. Tapping it opens MainActivity with an argument, MainActivity leads
-        //  to the "Watch" screen, and that screen shows the same permission dialog.
         if (!hasBluetoothPermission()) {
             return ServiceStartResult.MissingBluetoothPermission
         }
@@ -25,6 +28,7 @@ class BleServiceManagerImpl @Inject constructor(
             context,
             BleForegroundService.createStartIntent(context, device)
         )
+        permissionNotifier.cancel()
         return ServiceStartResult.Started
     }
 
@@ -35,4 +39,24 @@ class BleServiceManagerImpl @Inject constructor(
     override fun hasBluetoothPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) ==
                 PackageManager.PERMISSION_GRANTED
+
+    override suspend fun autoConnectSavedWatch(expectedMacAddress: String?): AutoConnectResult {
+        val device = preferencesStoreRepo.getSavedDevice()
+        if (device == null ||
+            (expectedMacAddress != null && !device.macAddress.equals(expectedMacAddress, ignoreCase = true))
+        ) {
+            return AutoConnectResult.NoSavedWatch
+        }
+        if (preferencesStoreRepo.getIsManuallyDisconnected()) return AutoConnectResult.ManuallyDisconnected
+
+        // don't restart a connection that is already in progress
+        val state = bleConnector.connectionState.value
+        val isIdle = state is BleConnectionState.Disconnected || state is BleConnectionState.Failed
+        if (!isIdle) return AutoConnectResult.AlreadyActive
+
+        return when (startService(device)) {
+            ServiceStartResult.Started -> AutoConnectResult.Started
+            ServiceStartResult.MissingBluetoothPermission -> AutoConnectResult.MissingPermission
+        }
+    }
 }

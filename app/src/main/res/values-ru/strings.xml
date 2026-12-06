@@ -148,4 +148,5 @@
     <string name="companion_btn_retry">Попробовать снова</string>
     <string name="delete_permission_title">Разрешение для удаления часов</string>
     <string name="delete_permission_message">Чтобы удалить часы и снять с них сопряжение, приложению нужно разрешение „Устройства поблизости“</string>
+    <string name="ble_notification_missing_permission">Нет разрешения Bluetooth. Нажмите, чтобы выдать</string>
 </resources>

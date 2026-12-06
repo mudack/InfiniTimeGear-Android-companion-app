@@ -2,6 +2,7 @@ package com.mandarinpirate.data.ble.companion
 
 import android.companion.AssociationInfo
 import android.companion.CompanionDeviceManager
+import android.companion.ObservingDevicePresenceRequest
 import android.content.Context
 import android.os.Build
 import android.util.Log
@@ -47,6 +48,44 @@ class CompanionRepoImpl(context: Context) : CompanionRepo {
             Log.e(TAG, "Disassociation failed", e)
         }
     }
+
+    override suspend fun startObservingPresence(macAddress: String) {
+        try {
+            val manager = manager ?: return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                val association = manager.findAssociation(macAddress) ?: return
+                manager.startObservingDevicePresence(presenceRequest(association.id))
+            } else if (isAssociated(macAddress)) {
+                @Suppress("DEPRECATION") // the only API before Android 16
+                manager.startObservingDevicePresence(macAddress.uppercase())
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Starting to observe the presence failed", e)
+        }
+    }
+
+    override suspend fun stopObservingPresence(macAddress: String) {
+        try {
+            val manager = manager ?: return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                val association = manager.findAssociation(macAddress) ?: return
+                manager.stopObservingDevicePresence(presenceRequest(association.id))
+            } else if (isAssociated(macAddress)) {
+                @Suppress("DEPRECATION") // the only API before Android 16
+                manager.stopObservingDevicePresence(macAddress.uppercase())
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Stopping to observe the presence failed", e)
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
+    private fun presenceRequest(associationId: Int): ObservingDevicePresenceRequest =
+        ObservingDevicePresenceRequest.Builder().setAssociationId(associationId).build()
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun CompanionDeviceManager.findAssociation(macAddress: String): AssociationInfo? =
