@@ -15,12 +15,17 @@ data class ConnectionContext(
     val wasReadyInThisSession: Boolean = false,
     val userRequestedDisconnect: Boolean = false,
     val resubscribeFailed: Boolean = false,
+    /** Subscription failures in a row since the last ConnectedAndReady. */
+    val resubscribeFailureCount: Int = 0,
+    /** Too many subscription failures in a row: reconnecting is stopped until connect(). */
+    val resubscribeGaveUp: Boolean = false,
 )
 
 object ConnectionStateMapper {
 
     fun map(state: ConnectionState, context: ConnectionContext): BleConnectionState = when {
         !context.hasTarget || context.userRequestedDisconnect -> BleConnectionState.Disconnected
+        context.resubscribeGaveUp -> BleConnectionState.Failed(FailureReason.SUBSCRIPTION_FAILED)
         !context.bluetoothEnabled -> BleConnectionState.WaitingForBluetooth
         else -> when (state) {
             ConnectionState.Ready -> BleConnectionState.ConnectedAndReady

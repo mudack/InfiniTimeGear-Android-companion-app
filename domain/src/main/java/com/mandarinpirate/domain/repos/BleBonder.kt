@@ -1,5 +1,6 @@
 package com.mandarinpirate.domain.repos
 
+import com.mandarinpirate.domain.models.BluetoothDevice
 import com.mandarinpirate.domain.models.BondResult
 
 interface BleBonder {
@@ -9,6 +10,12 @@ interface BleBonder {
      * the waiting.
      */
     suspend fun bond(macAddress: String): BondResult
+
+    /**
+     * Paired devices that are PineTime watches. Other paired devices (headphones, a car) are left
+     * out: the app must never unpair them.
+     */
+    fun bondedWatches(): List<BluetoothDevice>
 
     /** Whether the device is paired in the system. */
     fun isBonded(macAddress: String): Boolean

@@ -5,6 +5,7 @@ import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCharacteristic
 import android.content.Context
 import android.util.Log
+import com.mandarinpirate.data.ble.PineTimeProfile
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -19,7 +20,6 @@ import no.nordicsemi.android.ble.ktx.suspend
 import java.util.UUID
 
 private const val TAG = "PineTimeBleManager"
-private val DFU_SERVICE_UUID: UUID = UUID.fromString("00001530-1212-efde-1523-785feabcd123")
 
 /**
  * Connection, service discovery and state of a PineTime watch.
@@ -40,13 +40,17 @@ class PineTimeBleManager(
     var resubscribeFailed: Boolean = false
         private set
 
+    /** True once the services are discovered: `gatt` is set before initialize() and cleared on invalidation. */
+    private val areServicesDiscovered: Boolean
+        get() = gatt != null
+
     override fun log(priority: Int, message: String) {
         Log.println(priority, TAG, message)
     }
 
     override fun isRequiredServiceSupported(gatt: BluetoothGatt): Boolean {
         resubscribeFailed = false
-        val isSupported = gatt.getService(DFU_SERVICE_UUID) != null
+        val isSupported = gatt.getService(PineTimeProfile.DFU_SERVICE_UUID) != null
         if (isSupported) this.gatt = gatt
         return isSupported
     }
@@ -101,9 +105,14 @@ class PineTimeBleManager(
         try {
             val values = registry.values(key)
             // Enable only once the collector is attached, so that no value is lost.
-            emitAll(values.onSubscription { if (isFirst && isReady) enable(key) })
+            // A subscription made before the services are discovered is picked up by initialize();
+            // after that it is enabled right away, and Nordic's queue runs it after the requests of
+            // initialize(). So no window is left. A subscription registered exactly between setting
+            // `gatt` and the snapshot of activeKeys() is enabled twice: harmless, the callback is
+            // replaced and the CCCD is written again.
+            emitAll(values.onSubscription { if (isFirst && areServicesDiscovered) enable(key) })
         } finally {
-            if (registry.unregister(key) && isReady) disable(key)
+            if (registry.unregister(key) && areServicesDiscovered) disable(key)
         }
     }
 

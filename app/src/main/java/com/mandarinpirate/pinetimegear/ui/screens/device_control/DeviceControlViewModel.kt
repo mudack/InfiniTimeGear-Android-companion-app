@@ -10,6 +10,7 @@ import com.mandarinpirate.domain.repos.BleBonder
 import com.mandarinpirate.domain.repos.BleConnector
 import com.mandarinpirate.domain.repos.CompanionRepo
 import com.mandarinpirate.domain.repos.PreferencesStoreRepo
+import com.mandarinpirate.domain.repos.WatchBatteryRepo
 import com.mandarinpirate.pinetimegear.ui.base.util.RESOLVED_DIALOG_VISIBLE_MS
 import com.mandarinpirate.pinetimegear.ui.entities.IssuePermissionStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,6 +35,7 @@ class DeviceControlViewModel @Inject constructor(
     private val bleServiceManager: BleServiceManager,
     private val companionRepo: CompanionRepo,
     private val bleBonder: BleBonder,
+    private val watchBatteryRepo: WatchBatteryRepo,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(DeviceControlState())
     val uiState: StateFlow<DeviceControlState> = _uiState.asStateFlow()
@@ -70,8 +72,22 @@ class DeviceControlViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             bleRepo.connectionState.collectLatest { connectionState ->
                 _uiState.update { it.copy(connection = connectionState.toUiConnectionState()) }
-                // TODO(ble): when Connected, subscribe to battery level and update `battery`
-                //  (was GattBatteryClient.subscribeOnPercentageNotification())
+            }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            watchBatteryRepo.batteryLevel.collect { level ->
+                _uiState.update {
+                    it.copy(
+                        // the battery service does not report the charging state
+                        battery = level?.let { percent ->
+                            BatteryUi(
+                                percent = percent,
+                                updatedAtMillis = System.currentTimeMillis(),
+                                isCharging = false,
+                            )
+                        }
+                    )
+                }
             }
         }
     }

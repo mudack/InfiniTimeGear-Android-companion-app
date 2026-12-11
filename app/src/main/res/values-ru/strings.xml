@@ -39,7 +39,6 @@
     <string name="scan_button_stop">Остановить поиск</string>
     <string name="scan_button_fix_issues_first">Сначала исправьте проблемы выше</string>
     <string name="scan_group_pinetime">Часы PineTime</string>
-    <string name="scan_group_other_devices">Другие устройства</string>
     <string name="scan_list_empty_hint">Пока ничего не найдено. Держите часы рядом и не выключайте экран</string>
     <string name="device_signal_description">Сила сигнала: %1$d из %2$d</string>
 
@@ -149,4 +148,5 @@
     <string name="delete_permission_title">Разрешение для удаления часов</string>
     <string name="delete_permission_message">Чтобы удалить часы и снять с них сопряжение, приложению нужно разрешение „Устройства поблизости“</string>
     <string name="ble_notification_missing_permission">Нет разрешения Bluetooth. Нажмите, чтобы выдать</string>
+    <string name="ble_notification_failed_subscription">Часы отвечают с ошибкой. Подключитесь вручную</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.mandarinpirate.data.ble.scan
 
+import com.mandarinpirate.data.ble.PineTimeProfile
 import com.mandarinpirate.domain.BleScanner
 import com.mandarinpirate.domain.ScanStatus
 import com.mandarinpirate.domain.models.BleScanFilter
@@ -10,7 +11,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
 class BleScanDataSourceImpl(private val bleScanner: BleScanner) : BleScanDataSource {
-    override fun observeBleScan(filters: List<BleScanFilter>): Flow<ScanStatus> = callbackFlow {
+    override fun observePineTimeScan(): Flow<ScanStatus> = callbackFlow {
+        // Android matches a device if it passes ANY of the filters (OR). The name filter in Android
+        // is exact, other names are covered by the DFU service UUID.
+        val filters = listOf(
+            BleScanFilter(stringOfServiceUuid = PineTimeProfile.DFU_SERVICE_UUID.toString()),
+            BleScanFilter(deviceName = PineTimeProfile.DEFAULT_ADVERTISING_NAME),
+        )
         try {
             bleScanner.startScan(
                     onScanResult = { _: Int, device: BluetoothDevice ->

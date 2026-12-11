@@ -75,7 +75,6 @@
     <string name="scan_button_stop">Stop search</string>
     <string name="scan_button_fix_issues_first">Fix the issues above first</string>
     <string name="scan_group_pinetime">PineTime watches</string>
-    <string name="scan_group_other_devices">Other devices</string>
     <string name="scan_list_empty_hint">Nothing found yet. Keep the watch close with its screen on</string>
     <string name="device_label_infinitime" translatable="false">InfiniTime</string>
     <string name="device_signal_description">Signal strength: %1$d of %2$d</string>
@@ -187,4 +186,5 @@
     <string name="delete_permission_title">Permission to remove the watch</string>
     <string name="delete_permission_message">To remove the watch and unpair it, the app needs the \"Nearby devices\" permission</string>
     <string name="ble_notification_missing_permission">No Bluetooth permission. Tap to grant</string>
+    <string name="ble_notification_failed_subscription">Watch responds with errors. Reconnect manually</string>
 </resources>

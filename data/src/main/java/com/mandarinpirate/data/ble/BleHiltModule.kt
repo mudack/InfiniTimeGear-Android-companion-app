@@ -2,6 +2,8 @@ package com.mandarinpirate.data.ble
 
 import android.bluetooth.BluetoothManager
 import android.content.Context
+import com.mandarinpirate.data.ble.battery.BatteryClient
+import com.mandarinpirate.data.ble.battery.WatchBatteryRepoImpl
 import com.mandarinpirate.data.ble.bond.BleBonderImpl
 import com.mandarinpirate.data.ble.companion.CompanionRepoImpl
 import com.mandarinpirate.data.ble.connection.BleConnectorAdapter
@@ -14,6 +16,7 @@ import com.mandarinpirate.domain.repos.BleBonder
 import com.mandarinpirate.domain.repos.BleConnector
 import com.mandarinpirate.domain.repos.BleScanDataSource
 import com.mandarinpirate.domain.repos.CompanionRepo
+import com.mandarinpirate.domain.repos.WatchBatteryRepo
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -73,4 +76,15 @@ object BleHiltModule {
     fun provideCompanionRepo(
         @ApplicationContext context: Context
     ): CompanionRepo = CompanionRepoImpl(context)
+
+    @Provides
+    @Singleton
+    fun provideBatteryClient(gattPort: GattPort): BatteryClient = BatteryClient(gattPort)
+
+    @Provides
+    @Singleton
+    fun provideWatchBatteryRepo(
+        connector: BleConnector,
+        client: BatteryClient
+    ): WatchBatteryRepo = WatchBatteryRepoImpl(connector, client)
 }

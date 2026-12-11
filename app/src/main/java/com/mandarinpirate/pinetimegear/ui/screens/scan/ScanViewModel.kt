@@ -6,14 +6,11 @@ import android.bluetooth.BluetoothManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mandarinpirate.domain.ScanStatus
-import com.mandarinpirate.domain.models.BleScanFilter
 import com.mandarinpirate.domain.models.BondResult
 import com.mandarinpirate.domain.repos.BleBonder
 import com.mandarinpirate.domain.repos.BleScanDataSource
 import com.mandarinpirate.domain.repos.CompanionRepo
 import com.mandarinpirate.domain.repos.PreferencesStoreRepo
-import com.mandarinpirate.pinetimegear.Const.PINETIME_DEVICE_NAME
-import com.mandarinpirate.pinetimegear.Const.PINETIME_UUID_SERVICE
 import com.mandarinpirate.pinetimegear.ui.entities.AlertDialogData
 import com.mandarinpirate.pinetimegear.ui.entities.AppIssueType
 import com.mandarinpirate.pinetimegear.ui.entities.BluetoothDeviceUi
@@ -140,14 +137,7 @@ class ScanViewModel @Inject constructor(
 
                 val updatedPairedDevices =
                     if (updatedIssues.isEmpty()) //I've done it this way, so user is not available to select device in case all perm are granted except Notification, bcs foreground service requires notification to be shown
-                        // other bonded devices are of no use to the app, and tapping one would
-                        // remove its bond, unpairing e.g. the user's headphones
-                        bluetoothManager.adapter.bondedDevices.toList()
-                            .map {
-                                BluetoothDeviceUi(name = it.name.orEmpty(), macAddress = it.address)
-                            }
-                            .filter { it.isPineTime }
-                            .toSet()
+                        bleBonder.bondedWatches().map { BluetoothDeviceUi.fromDomain(it) }.toSet()
                     else _uiState.value.pairedDevices
 
                 _uiState.update {
@@ -257,8 +247,8 @@ class ScanViewModel @Inject constructor(
                     // TODO: the bond is removed so that any watch surely goes through the CDM
                     //  association and gets its background privileges. A bonded watch does not
                     //  advertise, so the CDM window can't find it.
-                    // only a PineTime: other bonded devices of the user must stay paired
-                    if (device.isPineTime && bleBonder.isBonded(device.macAddress)) {
+                    // both lists hold watches only, so no other bonded device gets unpaired here
+                    if (bleBonder.isBonded(device.macAddress)) {
                         _uiState.update { it.copy(bonding = BondingUiState.InProgress(device.macAddress)) }
                         bleBonder.removeBond(device.macAddress)
                         _uiState.update { it.copy(bonding = BondingUiState.Idle) }
@@ -324,14 +314,7 @@ class ScanViewModel @Inject constructor(
         if (bleScannerJob != null) return
 
         bleScannerJob =
-            bleScannerRepo.observeBleScan(
-                // Android matches a device if it passes ANY of the filters (OR):
-                // the DFU service UUID or the default InfiniTime advertising name
-                listOf(
-                    BleScanFilter(stringOfServiceUuid = PINETIME_UUID_SERVICE),
-                    BleScanFilter(deviceName = PINETIME_DEVICE_NAME),
-                )
-            )
+            bleScannerRepo.observePineTimeScan()
                 .onEach { value ->
                     when (value) {
                         is ScanStatus.DeviceFound -> sendEvent(ScanEvent.OnScanResult(value.device))

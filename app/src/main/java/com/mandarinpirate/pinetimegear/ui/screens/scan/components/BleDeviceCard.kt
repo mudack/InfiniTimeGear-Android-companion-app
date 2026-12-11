@@ -64,22 +64,16 @@ fun BleDeviceCard(
             modifier = Modifier.padding(dimensionResource(R.dimen.device_card_padding)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val circleColor =
-                if (device.isPineTime) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceVariant
-            val iconTint =
-                if (device.isPineTime) MaterialTheme.colorScheme.onPrimaryContainer
-                else MaterialTheme.colorScheme.onSurfaceVariant
             Box(
                 modifier = Modifier
                     .size(dimensionResource(R.dimen.device_card_icon_circle_size))
-                    .background(circleColor, CircleShape),
+                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painter = painterResource(if (device.isPineTime) R.drawable.ic_watch else R.drawable.ic_bluetooth),
+                    painter = painterResource(R.drawable.ic_watch),
                     contentDescription = null,
-                    tint = iconTint,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
             Spacer(Modifier.width(dimensionResource(R.dimen.device_card_space_between)))
@@ -92,10 +86,8 @@ fun BleDeviceCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (device.isPineTime) {
-                        Spacer(Modifier.width(dimensionResource(R.dimen.scan_small_space)))
-                        FirmwareLabel()
-                    }
+                    Spacer(Modifier.width(dimensionResource(R.dimen.scan_small_space)))
+                    FirmwareLabel()
                 }
                 Text(
                     text = device.macAddress,

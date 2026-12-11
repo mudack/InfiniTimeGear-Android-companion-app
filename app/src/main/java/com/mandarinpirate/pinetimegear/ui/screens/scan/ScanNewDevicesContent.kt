@@ -33,10 +33,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -242,19 +239,16 @@ private fun ScannedDeviceList(
     selectDevice: (BluetoothDeviceUi) -> Unit,
 ) {
     // Strongest signal (= nearest) first; unknown RSSI goes to the end, keeping discovery order
-    val (pineTimes, others) = remember(devices) {
-        devices
-            .sortedByDescending { it.rssi ?: Int.MIN_VALUE }
-            .partition { it.isPineTime }
+    val sortedDevices = remember(devices) {
+        devices.sortedByDescending { it.rssi ?: Int.MIN_VALUE }
     }
-    var isOthersExpanded by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = dimensionResource(R.dimen.scan_small_space)),
         verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.ble_devices_list_space_between_items)),
     ) {
-        if (pineTimes.isEmpty() && others.isEmpty()) {
+        if (sortedDevices.isEmpty()) {
             item(key = "empty_hint") {
                 Text(
                     modifier = Modifier
@@ -268,15 +262,15 @@ private fun ScannedDeviceList(
             }
         }
 
-        if (pineTimes.isNotEmpty()) {
+        if (sortedDevices.isNotEmpty()) {
             item(key = "header_pinetime") {
                 DeviceGroupHeader(
                     modifier = Modifier.animateItem(),
                     title = stringResource(R.string.scan_group_pinetime),
-                    count = pineTimes.size,
+                    count = sortedDevices.size,
                 )
             }
-            items(items = pineTimes, key = { it.macAddress }) { device ->
+            items(items = sortedDevices, key = { it.macAddress }) { device ->
                 BleDeviceCard(
                     modifier = Modifier.animateItem(),
                     device = device,
@@ -284,29 +278,6 @@ private fun ScannedDeviceList(
                     enabled = cardsEnabled,
                     onClick = { selectDevice(device) }
                 )
-            }
-        }
-
-        if (others.isNotEmpty()) {
-            item(key = "header_others") {
-                DeviceGroupHeader(
-                    modifier = Modifier.animateItem(),
-                    title = stringResource(R.string.scan_group_other_devices),
-                    count = others.size,
-                    isExpanded = isOthersExpanded,
-                    onToggle = { isOthersExpanded = !isOthersExpanded },
-                )
-            }
-            if (isOthersExpanded) {
-                items(items = others, key = { it.macAddress }) { device ->
-                    BleDeviceCard(
-                        modifier = Modifier.animateItem(),
-                        device = device,
-                        isBonding = bonding == BondingUiState.InProgress(device.macAddress),
-                        enabled = cardsEnabled,
-                        onClick = { selectDevice(device) }
-                    )
-                }
             }
         }
     }

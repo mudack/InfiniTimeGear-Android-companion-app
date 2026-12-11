@@ -43,6 +43,7 @@ private const val CONNECT_RETRY_COUNT = 3
 private const val CONNECT_RETRY_DELAY_MS = 100
 private const val RECONNECT_PAUSE_MS = 2_000L
 private const val RESUBSCRIBE_RECONNECT_DELAY_MS = 1_000L
+private const val MAX_RESUBSCRIBE_FAILURES = 3
 
 class BleConnectorAdapter(
     private val context: Context,
@@ -70,7 +71,7 @@ class BleConnectorAdapter(
         combine(managerStates, session) { state, current -> toConnectionState(state, current) }
             .onEach { state ->
                 if (state == BleConnectionState.ConnectedAndReady) {
-                    updateContext { copy(wasReadyInThisSession = true) }
+                    updateContext { copy(wasReadyInThisSession = true, resubscribeFailureCount = 0) }
                 }
             }
             .stateIn(scope, SharingStarted.Eagerly, BleConnectionState.Disconnected)
@@ -82,7 +83,7 @@ class BleConnectorAdapter(
                 BluetoothAdapter.STATE_ON -> {
                     updateContext { copy(bluetoothEnabled = true) }
                     // Turning Bluetooth off resets Android's autoConnect.
-                    restartConnectJob()
+                    if (!session.value.connection.resubscribeGaveUp) restartConnectJob()
                 }
             }
         }
@@ -94,7 +95,13 @@ class BleConnectorAdapter(
                 // disconnect() from initialize() cancels Nordic's autoConnect, so reconnect here.
                 val reconnectEnabled = session.value.connection.reconnectEnabled
                 if (state is ConnectionState.Disconnected && manager.resubscribeFailed && reconnectEnabled) {
-                    restartConnectJob(RESUBSCRIBE_RECONNECT_DELAY_MS)
+                    var gaveUp = false
+                    updateContext {
+                        val count = resubscribeFailureCount + 1
+                        gaveUp = count >= MAX_RESUBSCRIBE_FAILURES
+                        copy(resubscribeFailureCount = count, resubscribeGaveUp = gaveUp)
+                    }
+                    if (!gaveUp) restartConnectJob(RESUBSCRIBE_RECONNECT_DELAY_MS)
                 }
             }
         }

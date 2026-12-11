@@ -18,6 +18,12 @@ enum class FailureReason {
     /** The retries of the first connection are exhausted while reconnect is disabled. */
     UNREACHABLE,
 
+    /**
+     * The subscription to notifications could not be restored several reconnects in a row,
+     * auto-reconnecting is stopped.
+     */
+    SUBSCRIPTION_FAILED,
+
     /** Everything else. */
     UNKNOWN
 }

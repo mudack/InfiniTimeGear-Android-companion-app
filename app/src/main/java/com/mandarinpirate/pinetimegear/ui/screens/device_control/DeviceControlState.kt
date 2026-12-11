@@ -13,7 +13,6 @@ data class DeviceControlState(
     val connection: ConnectionState = ConnectionState.DISCONNECTED,
     // TODO(ble): no source yet — needs a "last connected at" timestamp from the connection layer
     val lastSeenAtMillis: Long? = null,
-    // TODO(ble): no source yet — GattBatteryClient was removed; battery level/charging must come from the watch
     val battery: BatteryUi? = null,
     // TODO(ble): no source yet — steps/distance from the Motion service, goals from settings
     val today: TodayActivityUi = TodayActivityUi(),

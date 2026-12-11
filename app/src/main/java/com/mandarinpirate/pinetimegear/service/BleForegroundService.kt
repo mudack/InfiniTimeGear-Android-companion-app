@@ -18,6 +18,7 @@ import com.mandarinpirate.domain.models.BleConnectionState
 import com.mandarinpirate.domain.models.BluetoothDevice
 import com.mandarinpirate.domain.models.FailureReason
 import com.mandarinpirate.domain.repos.BleConnector
+import com.mandarinpirate.domain.repos.WatchBatteryRepo
 import com.mandarinpirate.pinetimegear.R
 import com.mandarinpirate.pinetimegear.ui.screens._main_activity.MainActivity
 import dagger.hilt.android.AndroidEntryPoint
@@ -27,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -40,9 +42,10 @@ class BleForegroundService : Service() {
 
     @Inject
     lateinit var permissionNotifier: BlePermissionNotifier
-//
-//    @Inject
-//    lateinit var batteryClient: GattBatteryClient
+
+    @Inject
+    lateinit var watchBatteryRepo: WatchBatteryRepo
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val bleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var isForegroundStarted = false
@@ -51,9 +54,10 @@ class BleForegroundService : Service() {
         super.onCreate()
         createBleNotificationChannel()
         bleScope.launch {
-            bleRepository.connectionState.collectLatest { connectionState ->
-                // TODO: add the battery percentage to the notification once BatteryClient exists
-                updateNotification(connectionState)
+            combine(bleRepository.connectionState, watchBatteryRepo.batteryLevel) { state, level ->
+                state to level
+            }.collectLatest { (connectionState, batteryLevel) ->
+                updateNotification(connectionState, batteryLevel)
             }
         }
     }
@@ -88,11 +92,22 @@ class BleForegroundService : Service() {
     /** On success a new intent with ACTION_CONNECT comes through startService. */
     private fun reconnectAfterRestart(startId: Int) {
         bleScope.launch {
-            val result = bleServiceManager.autoConnectSavedWatch()
-            if (result == AutoConnectResult.Started) return@launch
+            when (bleServiceManager.autoConnectSavedWatch()) {
+                AutoConnectResult.Started -> Unit
 
-            if (result == AutoConnectResult.MissingPermission) permissionNotifier.showMissingPermission()
-            stopSelf(startId)
+                // Two background entries can race: the CDM wake-up (WatchPresenceService) has already
+                // started the connection, then the system restarts the sticky service. The service is
+                // already in the foreground, so stopSelf(startId) here would break that connection.
+                AutoConnectResult.AlreadyActive -> Unit
+
+                AutoConnectResult.MissingPermission -> {
+                    permissionNotifier.showMissingPermission()
+                    stopSelf(startId)
+                }
+
+                AutoConnectResult.NoSavedWatch,
+                AutoConnectResult.ManuallyDisconnected -> stopSelf(startId)
+            }
         }
     }
 
@@ -177,6 +192,7 @@ class BleForegroundService : Service() {
             when (reason) {
                 FailureReason.NOT_SUPPORTED -> R.string.ble_notification_failed_not_supported
                 FailureReason.UNREACHABLE -> R.string.ble_notification_failed_unreachable
+                FailureReason.SUBSCRIPTION_FAILED -> R.string.ble_notification_failed_subscription
                 FailureReason.UNKNOWN -> R.string.ble_notification_failed_unknown
             }
         )

@@ -10,10 +10,12 @@ import android.content.IntentFilter
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import com.mandarinpirate.data.ble.PineTimeProfile
 import com.mandarinpirate.domain.models.BondResult
 import com.mandarinpirate.domain.repos.BleBonder
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
+import com.mandarinpirate.domain.models.BluetoothDevice as WatchDevice
 
 private const val TAG = "BleBonder"
 
@@ -40,6 +42,17 @@ class BleBonderImpl(
         Log.e(TAG, "BLUETOOTH_CONNECT is not granted", e)
         BondResult.Failed
     }
+
+    // called only when the permissions are granted (requested on the scan screen)
+    @SuppressLint("MissingPermission")
+    override fun bondedWatches(): List<WatchDevice> =
+        bluetoothManager.adapter.bondedDevices
+            .filter { device ->
+                // `uuids` is the system cache of the services and may be null
+                PineTimeProfile.isPineTimeName(device.name) ||
+                        device.uuids?.any { it.uuid == PineTimeProfile.DFU_SERVICE_UUID } == true
+            }
+            .map { WatchDevice(name = it.name.orEmpty(), macAddress = it.address) }
 
     @SuppressLint("MissingPermission") // requested on the scan screen
     override fun isBonded(macAddress: String): Boolean =
